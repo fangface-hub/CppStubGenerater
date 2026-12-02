@@ -50,6 +50,13 @@ static llvm::cl::opt<std::string> HeaderTplOpt(
 static llvm::cl::opt<std::string> SourceTplOpt(
     "source-template", llvm::cl::desc("Source template file name"),
     llvm::cl::init("stub_source.cpp.j2"), llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> RealTplOpt(
+    "real-template", llvm::cl::desc("Real-SUT wrapper template file name"),
+    llvm::cl::init("stub_real.cpp.j2"), llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> SutSourceOpt(
+    "sut-source",
+    llvm::cl::desc("Name used to #include the SUT implementation (default: SUT header with .cpp)"),
+    llvm::cl::init(""), llvm::cl::cat(Category));
 static llvm::cl::opt<std::string> HeaderExtOpt(
     "header-ext", llvm::cl::desc("Extension of the generated header"),
     llvm::cl::init(".h"), llvm::cl::cat(Category));
@@ -218,6 +225,10 @@ int main(int argc, const char** argv) {
   params["stub_class"] = stubClass;
   params["stub_header"] = stubHeader;
   params["sut_header"] = SutHeaderOpt.empty() ? ci.declFile : SutHeaderOpt.getValue();
+  params["sut_source"] =
+      SutSourceOpt.empty()
+          ? fs::path(ci.declFile).replace_extension(".cpp").string()
+          : SutSourceOpt.getValue();
   params["extra_includes"] = jinja2::ValuesList{};
   params["virtual_names"] = ToList(ci.virtualNames);
   params["slot_types"] = ToList(ci.slotTypes);
@@ -241,5 +252,7 @@ int main(int argc, const char** argv) {
   fs::path tdir = TemplateDirOpt.getValue();
   bool ok = Render(tdir / HeaderTplOpt.getValue(), params, outDir / stubHeader);
   ok = Render(tdir / SourceTplOpt.getValue(), params, outDir / (base + SourceExtOpt)) && ok;
+  ok = Render(tdir / RealTplOpt.getValue(), params,
+              outDir / (ci.name + "Real" + SourceExtOpt)) && ok;
   return ok ? 0 : 1;
 }
