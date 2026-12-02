@@ -67,7 +67,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm \
             -DClang_DIR=/usr/lib/llvm-18/lib/cmake/clang
-          cmake --build build --parallel
+          cmake --build build --parallel 2
           ctest --test-dir build --output-on-failure
       - name: Package DEB and tarball
         env:
