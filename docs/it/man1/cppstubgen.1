@@ -25,7 +25,10 @@ con un database di compilazione (\fIcompile_commands.json\fR).
 .SH OPZIONI
 .TP
 .BI \-\-class= CLASSE
-Classe di cui creare lo stub (nome qualificato o no). Obbligatoria.
+Classe di cui creare lo stub (nome qualificato o no). Una sola tra \fB\-\-class\fR e \fB\-\-function\fR è obbligatoria.
+.TP
+.BI \-\-function= NOME
+Funzione libera di cui creare lo stub, tutti gli overload (nome qualificato o no). Genera solo \fBNOMEStub.h\fR e \fBNOMEStub.cpp\fR. Lo stub è dichiarato nel namespace della funzione e \fB#define NOME NOMEStub\fR a fine header reindirizza ad esso le chiamate del codice compilato con \fB\-\-include\fR. I valori di ritorno si impostano con \fBNOMEStubControl::SetStubReturn(Method::Call, valore)\fR (\fBCall\fR, \fBCall_1\fR, ... per overload) e \fBReset()\fR li azzera; la funzione reale non viene mai chiamata. Funzioni static, template, variadiche, operatori e in namespace anonimi non vengono sostituite.
 .TP
 .BI \-\-output\-dir= DIR
 Directory di output. Predefinito: la directory corrente.
@@ -66,6 +69,8 @@ Corpi dei metodi dello stub.
 L'implementazione non modificata del SUT, compilata con \fBvirtual\fR iniettato.
 .PP
 I metodi statici, template, operatori, final e virtuali puri non vengono sostituiti.
+.PP
+Le classi nei namespace sono supportate (\fB\-\-class=ns::Foo\fR o \fB\-\-class=Foo\fR). La classe stub viene generata nel namespace globale e \fB#define Foo FooStub\fR a fine header sostituisce ogni token \fBFoo\fR dopo l'include, comprese le classi omonime di altri namespace.
 .SH ESEMPI
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc

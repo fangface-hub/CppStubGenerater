@@ -22,6 +22,9 @@ jinja2::ValuesList ToList(const std::vector<std::string>& v);
 // Template parameters for `ci`.
 jinja2::ValuesMap BuildParams(const ClassInfo& ci, const RenderOptions& opt);
 
+// Template parameters for the free function `fi`.
+jinja2::ValuesMap BuildFunctionParams(const FunctionInfo& fi, const RenderOptions& opt);
+
 // --template-dir if given, else <prefix>/share/cppstubgenerater/templates next to the
 // installed binary `exePath`, else `fallback` (the source tree).
 std::filesystem::path ResolveTemplateDir(const std::string& explicitDir,

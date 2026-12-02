@@ -27,3 +27,14 @@ flags=(-std=c++17 -I"$root/examples/src" -I"$out2")
 "$cxx" "${flags[@]}" -c "$out2/HeaderOnlyReal.cpp" -o "$out2/r.o"
 "$cxx" "$out2/t.o" "$out2/s.o" "$out2/r.o" -o "$out2/test"
 "$out2/test"
+
+# Free function: every overload of util::Read is replaced by util::ReadStub through a macro.
+out3="$out/function"
+mkdir -p "$out3"
+"$cppstubgen" --function=util::Read --output-dir="$out3" "$root/examples/src/Util.h" -- -std=c++17 -I"$root/examples/src"
+flags=(-std=c++17 -I"$root/examples/src" -I"$out3")
+"$cxx" "${flags[@]}" -include ReadStub.h -c "$root/examples/src/Twice.cpp" -o "$out3/sut.o"
+"$cxx" "${flags[@]}" -include ReadStub.h -c "$root/examples/test/test_function.cpp" -o "$out3/t.o"
+"$cxx" "${flags[@]}" -c "$out3/ReadStub.cpp" -o "$out3/s.o"
+"$cxx" "$out3/sut.o" "$out3/t.o" "$out3/s.o" -o "$out3/test"
+"$out3/test"

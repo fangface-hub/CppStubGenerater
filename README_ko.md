@@ -32,7 +32,8 @@ build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 
 | 옵션 | 기본값 | 의미 |
 |---|---|---|
-| `--class` | (필수) | 스텁으로 만들 클래스 |
+| `--class` | (`--class` 또는 `--function` 중 하나 필수) | 스텁으로 만들 클래스 |
+| `--function` | | 스텁으로 만들 자유 함수(모든 오버로드, 정규화된 이름 또는 일반 이름) |
 | `--output-dir` | `.` | 출력 디렉터리 |
 | `--template-dir` | 설치된 템플릿, 없으면 `templates/` | 템플릿 디렉터리 |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | 템플릿 이름 |
@@ -47,6 +48,10 @@ build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 `quals`, `slot_type`, `is_void`).
 
 제한: static, 템플릿, 연산자, final, 순수 가상이 아닌 메서드(public, protected, private)가 대상입니다. 접근 권한은 테스트 빌드에서 `#define private public`으로 개방합니다.
+
+네임스페이스: 네임스페이스 안의 클래스를 지원합니다(`--class=ns::Foo` 또는 `--class=Foo`). 스텁 클래스는 전역 네임스페이스에 생성되며, 헤더 끝의 `#define Foo FooStub`이 include 이후의 모든 `Foo` 토큰을 치환합니다(다른 네임스페이스의 같은 이름 클래스 포함).
+
+자유 함수: `--function=util::Read`는 `ReadStub.h` / `ReadStub.cpp`를 생성합니다(`Real` 파일 없음). 모든 오버로드의 `ReadStub`이 원래 함수와 같은 네임스페이스에 선언되고, 헤더 끝의 `#define Read ReadStub`으로 `--include ReadStub.h`로 컴파일한 코드의 호출이 스텁으로 향합니다. 반환값은 `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)`로 설정하고(오버로드별 `Call`, `Call_1`, ...) `Reset()`으로 해제합니다. 실제 함수는 호출되지 않습니다. static, 템플릿, 가변 인자, 연산자, 익명 네임스페이스의 함수는 대상이 아닙니다. 클래스와 같은 토큰 치환 주의가 적용됩니다. `examples/`를 참조하세요.
 
 ## 의존성과 라이선스
 

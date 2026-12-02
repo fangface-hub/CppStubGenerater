@@ -25,7 +25,10 @@ mit einer Compilation-Datenbank (\fIcompile_commands.json\fR) verwendet werden.
 .SH OPTIONEN
 .TP
 .BI \-\-class= KLASSE
-Zu stubbende Klasse (qualifizierter oder unqualifizierter Name). Erforderlich.
+Zu stubbende Klasse (qualifizierter oder unqualifizierter Name). Genau eines von \fB\-\-class\fR und \fB\-\-function\fR ist erforderlich.
+.TP
+.BI \-\-function= NAME
+Zu stubbende freie Funktion, alle Überladungen (qualifizierter oder unqualifizierter Name). Erzeugt nur \fBNAMEStub.h\fR und \fBNAMEStub.cpp\fR. Der Stub wird im Namespace der Funktion deklariert, und \fB#define NAME NAMEStub\fR am Ende des Headers lenkt Aufrufe in mit \fB\-\-include\fR kompiliertem Code auf ihn um. Rückgabewerte setzt man mit \fBNAMEStubControl::SetStubReturn(Method::Call, Wert)\fR (\fBCall\fR, \fBCall_1\fR, ... je Überladung), \fBReset()\fR löscht sie; die echte Funktion wird nie aufgerufen. Statische, Template-, variadische, Operator- und Funktionen in anonymen Namespaces werden nicht gestubbt.
 .TP
 .BI \-\-output\-dir= VERZ
 Ausgabeverzeichnis. Standard: das aktuelle Verzeichnis.
@@ -66,6 +69,8 @@ Rümpfe der Stub-Methoden.
 Die unveränderte SUT-Implementierung, übersetzt mit eingeschleustem \fBvirtual\fR.
 .PP
 Statische, Template-, Operator-, final- und rein virtuelle Methoden werden nicht gestubbt.
+.PP
+Klassen in Namespaces werden unterstützt (\fB\-\-class=ns::Foo\fR oder \fB\-\-class=Foo\fR). Die Stub\-Klasse wird im globalen Namespace erzeugt, und \fB#define Foo FooStub\fR am Ende des Headers ersetzt nach dem Include jedes Token \fBFoo\fR, auch gleichnamige Klassen in anderen Namespaces.
 .SH BEISPIELE
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc

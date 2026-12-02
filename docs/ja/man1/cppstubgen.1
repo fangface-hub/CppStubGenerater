@@ -24,7 +24,10 @@ virtual になるため、SUT 内部の呼び出しもスタブに届きます�
 .SH オプション
 .TP
 .BI \-\-class= CLASS
-スタブ化するクラス(修飾名または非修飾名)。必須。
+スタブ化するクラス(修飾名または非修飾名)。\fB\-\-class\fR と \fB\-\-function\fR のどちらか一方が必須。
+.TP
+.BI \-\-function= NAME
+スタブ化する自由関数(全オーバーロード、修飾名または非修飾名)。\fBNAMEStub.h\fR と \fBNAMEStub.cpp\fR のみ生成する。スタブは元の関数と同じ名前空間に宣言され、ヘッダ末尾の \fB#define NAME NAMEStub\fR により \fB\-\-include\fR でコンパイルしたコードからの呼び出しがスタブに向く。戻り値は \fBNAMEStubControl::SetStubReturn(Method::Call, 値)\fR で設定し(オーバーロードごとに \fBCall\fR、\fBCall_1\fR、…)、\fBReset()\fR で解除する。元の関数は呼び出されない。static、テンプレート、可変長引数、演算子、無名名前空間の関数は対象外。
 .TP
 .BI \-\-output\-dir= DIR
 出力ディレクトリ。既定値はカレントディレクトリ。
@@ -65,6 +68,8 @@ SUT の実装を \fB#include\fR する名前。既定値は SUT ヘッダー名�
 変更していない SUT の実装を、\fBvirtual\fR を注入してコンパイルするファイル。
 .PP
 static、テンプレート、演算子、final、純粋仮想のメソッドはスタブ化されません。
+.PP
+名前空間内のクラスに対応しています(\fB\-\-class=ns::Foo\fR または \fB\-\-class=Foo\fR)。スタブクラスはグローバル名前空間に生成され、ヘッダ末尾の \fB#define Foo FooStub\fR により、include 以降の \fBFoo\fR というトークンはすべて置き換わります(別の名前空間の同名クラスも含みます)。
 .SH 使用例
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
