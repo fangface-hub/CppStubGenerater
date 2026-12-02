@@ -24,7 +24,7 @@ build/stubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 ```
 
 Everything after `--` is handed to Clang as-is (or use `-p <build dir>` with a `compile_commands.json`).
-Generated: `SUTStub.h` / `SUTStub.cpp`, a `SUTStub` class deriving from `SUT` whose public methods can be
+Generated: `SUTStub.h` / `SUTStub.cpp`, a `SUTStub` class deriving from `SUT` whose methods (including protected/private) can be
 switched between real and stubbed (`SetUseReal`, `SetStubReturn`). See `examples/`.
 
 | Option | Default | Meaning |
@@ -41,4 +41,4 @@ Template variables: `class_name`, `qualified_class`, `stub_class`, `stub_header`
 `virtual_names`, `slot_types`, `extra_includes`, and `methods` (`id`, `name`, `ret`, `params`, `args`, `slot_index`,
 `quals`, `slot_type`, `is_void`).
 
-Limitations: public non-static, non-template, non-operator methods only.
+Limitations: non-static, non-template, non-operator, non-final, non-pure-virtual methods (public, protected and private). Access is opened in the test build with `#define private public`.

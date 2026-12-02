@@ -109,7 +109,7 @@ class Collector : public MatchFinder::MatchCallback {
       if (m->isImplicit() || m->isStatic() || m->isDeleted()) continue;
       if (isa<CXXConstructorDecl>(m) || isa<CXXDestructorDecl>(m)) continue;
       if (m->isOverloadedOperator() || isa<CXXConversionDecl>(m)) continue;
-      if (m->getAccess() != AS_public || m->isPureVirtual()) continue;
+      if (m->isPureVirtual() || m->hasAttr<FinalAttr>()) continue;
       if (m->isTemplateInstantiation() || m->getDescribedFunctionTemplate()) continue;
 
       MethodInfo mi;

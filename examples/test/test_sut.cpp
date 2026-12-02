@@ -10,6 +10,12 @@ int main() {
   assert(s.Name() == "stub");
   s.SetUseReal(SUT::Method::Name, true);
   assert(s.Name() == "real");
+  s.SetStubReturn(SUT::Method::Double, 100);   // protected
+  s.SetStubReturn(SUT::Method::Increment, 7);  // private
+  s.SetUseReal(SUT::Method::Calc, true);
+  s.SetUseReal(SUT::Method::Process, true);
+  assert(s.Calc(1) == 100);
+  assert(s.Process(1) == 7);
   s.Reset();
   std::cout << "OK\n";
 }

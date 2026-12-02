@@ -4,6 +4,8 @@
 #define Process virtual Process
 #define Name virtual Name
 #define Reset virtual Reset
+#define Double virtual Double
+#define Increment virtual Increment
 #define protected public
 #define private public
 #include "SUT.h"
@@ -11,6 +13,8 @@
 #undef Process
 #undef Name
 #undef Reset
+#undef Double
+#undef Increment
 #undef private
 #undef protected
 #include "../src/SUT.cpp"
