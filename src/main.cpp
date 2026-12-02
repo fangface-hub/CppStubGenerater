@@ -10,6 +10,7 @@
 #include <clang/Tooling/Tooling.h>
 #include <llvm/Support/CommandLine.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -64,6 +65,7 @@ namespace {
 
 struct MethodInfo {
   std::string id, name, ret, params, args, quals, slotType;
+  int slotIndex = -1;
   bool isVoid = false;
 };
 
@@ -102,7 +104,7 @@ class Collector : public MatchFinder::MatchCallback {
     pp.SuppressScope = false;
 
     std::map<std::string, int> idCount;
-    std::set<std::string> virt, slots;
+    std::set<std::string> virt;
     for (const CXXMethodDecl* m : rec->methods()) {
       if (m->isImplicit() || m->isStatic() || m->isDeleted()) continue;
       if (isa<CXXConstructorDecl>(m) || isa<CXXDestructorDecl>(m)) continue;
@@ -121,7 +123,9 @@ class Collector : public MatchFinder::MatchCallback {
       if (!mi.isVoid) {
         QualType slot = rt.getNonReferenceType().getUnqualifiedType();
         mi.slotType = slot.getAsString(pp);
-        if (slots.insert(mi.slotType).second) info.slotTypes.push_back(mi.slotType);
+        auto it = std::find(info.slotTypes.begin(), info.slotTypes.end(), mi.slotType);
+        if (it == info.slotTypes.end()) it = info.slotTypes.insert(it, mi.slotType);
+        mi.slotIndex = static_cast<int>(it - info.slotTypes.begin());
       }
 
       int i = 0;
@@ -226,6 +230,7 @@ int main(int argc, const char** argv) {
                                            {"args", m.args},
                                            {"quals", m.quals},
                                            {"slot_type", m.slotType},
+                                           {"slot_index", m.slotIndex},
                                            {"is_void", m.isVoid}});
   }
   params["methods"] = std::move(methods);

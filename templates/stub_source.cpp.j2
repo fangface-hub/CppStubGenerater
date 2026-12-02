@@ -13,7 +13,7 @@
     {{ qualified_class }}::{{ m.name }}({{ m.args }});
   }
 {% else %}
-  return c.useReal ? {{ qualified_class }}::{{ m.name }}({{ m.args }}) : std::get<{{ m.slot_type }}>(c.value);
+  return c.useReal ? {{ qualified_class }}::{{ m.name }}({{ m.args }}) : c.value.v{{ m.slot_index }};
 {% endif %}
 }
 {% endfor %}

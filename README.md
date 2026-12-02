@@ -38,7 +38,7 @@ switched between real and stubbed (`SetUseReal`, `SetStubReturn`). See `examples
 | `--sut-header` | file declaring the class | name used in `#include` |
 
 Template variables: `class_name`, `qualified_class`, `stub_class`, `stub_header`, `sut_header`,
-`virtual_names`, `slot_types`, `extra_includes`, and `methods` (`id`, `name`, `ret`, `params`, `args`,
+`virtual_names`, `slot_types`, `extra_includes`, and `methods` (`id`, `name`, `ret`, `params`, `args`, `slot_index`,
 `quals`, `slot_type`, `is_void`).
 
 Limitations: public non-static, non-template, non-operator methods only.
