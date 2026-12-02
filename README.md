@@ -44,3 +44,18 @@ Template variables: `class_name`, `qualified_class`, `stub_class`, `stub_header`
 `quals`, `slot_type`, `is_void`).
 
 Limitations: non-static, non-template, non-operator, non-final, non-pure-virtual methods (public, protected and private). Access is opened in the test build with `#define private public`.
+
+## Dependencies and licenses
+
+This project's license: see `LICENSE`. License texts of the dependencies are in `third_party_licenses/`.
+
+| Dependency | Version | License | Linked into `stubgen` | License file |
+|---|---|---|---|---|
+| [LLVM / Clang](https://llvm.org) (LibTooling, `libclang-cpp`, `libLLVM`) | 18.x (system package) | Apache-2.0 with LLVM Exceptions | yes (dynamic) | `LLVM-Clang-LICENSE.TXT` |
+| [Jinja2Cpp](https://github.com/jinja2cpp/Jinja2Cpp) (git submodule) | `third_party/Jinja2Cpp` (1095a70b) | MPL-2.0 | yes (static) | `Jinja2Cpp-LICENSE-MPL-2.0.txt` |
+| ↳ [fmt](https://github.com/fmtlib/fmt) (fetched by Jinja2Cpp) | 12.2.0 | MIT | yes | `fmt-LICENSE.txt` |
+| ↳ [expected-lite](https://github.com/nonstd-lite/expected-lite) (fetched) | 0.10.0 | BSL-1.0 | yes | `expected-lite-LICENSE.txt` |
+| ↳ [fast_float](https://github.com/fastfloat/fast_float) (fetched) | 8.2.10 | MIT OR Apache-2.0 OR BSL-1.0 (used under MIT) | yes | `fast_float-LICENSE-MIT.txt` |
+| ↳ unordered_dense, lexertk, value-types, Unicode data (vendored in Jinja2Cpp) | see notices | MIT / Unicode | yes | `Jinja2Cpp-THIRD-PARTY-NOTICES.txt` |
+
+Build tools (CMake, g++) are not distributed with `stubgen`.
