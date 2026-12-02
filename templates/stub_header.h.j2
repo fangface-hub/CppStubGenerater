@@ -58,6 +58,10 @@ class {{ stub_class }} : public {{ qualified_class }} {
   }
 {% endfor %}
 
+{% for s in skipped_methods %}
+  // Not stubbed: {{ s }} is called from a method body defined in the header, so it cannot be
+  // made virtual. Move that body to the .cpp file to stub it.
+{% endfor %}
 {% for m in methods %}
   {{ m.ret }} {{ m.name }}({{ m.params }}){{ m.quals }} override;
 {% endfor %}

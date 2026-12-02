@@ -15,15 +15,29 @@ set(JINJA2CPP_INSTALL OFF CACHE BOOL "" FORCE)
 set(JINJA2CPP_STRICT_WARNINGS OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/Jinja2Cpp EXCLUDE_FROM_ALL)
 
+option(STUBGEN_COVERAGE "Build with gcov coverage instrumentation" OFF)
+
+add_library(stubgen_core STATIC src/collector.cpp src/renderer.cpp)
+target_include_directories(stubgen_core PUBLIC src)
+target_include_directories(stubgen_core SYSTEM PUBLIC ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
+if(NOT LLVM_ENABLE_RTTI)
+  target_compile_options(stubgen_core PUBLIC -fno-rtti)
+endif()
+target_link_libraries(stubgen_core PUBLIC clang-cpp LLVM jinja2cpp)
+if(STUBGEN_COVERAGE)
+  # Only our own sources are instrumented, not the third-party libraries.
+  target_compile_options(stubgen_core PRIVATE --coverage -O0 -g)
+  target_link_options(stubgen_core PUBLIC --coverage)
+endif()
+
 add_executable(cppstubgen src/main.cpp)
-target_include_directories(cppstubgen PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
+target_link_libraries(cppstubgen PRIVATE stubgen_core)
 target_compile_definitions(cppstubgen PRIVATE
   STUBGEN_DEFAULT_TEMPLATE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/templates"
   STUBGEN_VERSION="${PROJECT_VERSION}")
-if(NOT LLVM_ENABLE_RTTI)
-  target_compile_options(cppstubgen PRIVATE -fno-rtti)
+if(STUBGEN_COVERAGE)
+  target_compile_options(cppstubgen PRIVATE --coverage -O0 -g)
 endif()
-target_link_libraries(cppstubgen PRIVATE clang-cpp LLVM jinja2cpp)
 
 install(TARGETS cppstubgen RUNTIME DESTINATION bin)
 install(DIRECTORY templates/ DESTINATION share/cppstubgenerater/templates)
@@ -35,5 +49,11 @@ foreach(lang ja de fr it ko zh_CN)
 endforeach()
 
 enable_testing()
+add_executable(unit_tests tests/unit_tests.cpp)
+find_package(GTest REQUIRED)
+target_link_libraries(unit_tests PRIVATE stubgen_core GTest::gtest GTest::gtest_main)
+target_compile_definitions(unit_tests PRIVATE
+  STUBGEN_TEMPLATE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/templates")
+add_test(NAME unit COMMAND unit_tests)
 add_test(NAME e2e COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/e2e_test.sh
          $<TARGET_FILE:cppstubgen> ${CMAKE_CURRENT_SOURCE_DIR})

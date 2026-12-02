@@ -69,3 +69,6 @@ Testing/
 
 # CMake build
 build/
+
+# Top-level convenience Makefile (make test)
+!/Makefile
