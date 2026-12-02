@@ -15,3 +15,15 @@ flags=(-std=c++17 -I"$root/examples/src" -I"$out")
 "$cxx" "${flags[@]}" -c "$out/SUTReal.cpp" -o "$out/r.o"
 "$cxx" "$out/t.o" "$out/s.o" "$out/r.o" -o "$out/test"
 "$out/test"
+
+# Header-only class: no implementation file exists, so the Real wrapper includes only the header.
+out2="$out/header_only"
+mkdir -p "$out2"
+"$cppstubgen" --class=HeaderOnly --output-dir="$out2" "$root/examples/src/HeaderOnly.h" -- -std=c++17 -I"$root/examples/src"
+! grep -q '#include ".*\.cpp"' "$out2/HeaderOnlyReal.cpp"
+flags=(-std=c++17 -I"$root/examples/src" -I"$out2")
+"$cxx" "${flags[@]}" -include HeaderOnlyStub.h -c "$root/examples/test/test_header_only.cpp" -o "$out2/t.o"
+"$cxx" "${flags[@]}" -c "$out2/HeaderOnlyStub.cpp" -o "$out2/s.o"
+"$cxx" "${flags[@]}" -c "$out2/HeaderOnlyReal.cpp" -o "$out2/r.o"
+"$cxx" "$out2/t.o" "$out2/s.o" "$out2/r.o" -o "$out2/test"
+"$out2/test"

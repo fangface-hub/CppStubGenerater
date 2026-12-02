@@ -23,7 +23,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ llvm-18-dev libclang-18-dev clang-18
+          sudo apt-get install -y cmake g++ llvm-18-dev libclang-18-dev clang-18 libgtest-dev
       - name: Configure
         run: >
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

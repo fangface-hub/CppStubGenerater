@@ -19,6 +19,10 @@ cmake --build build -j
 
 (Add `-DLLVM_DIR=... -DClang_DIR=...` if CMake cannot find LLVM/Clang.)
 
+## Test and coverage
+
+`make test` builds with gcov instrumentation in `build-coverage/`, runs the unit tests (`tests/unit_tests.cpp`) and the end-to-end test, and prints a coverage summary (needs `gcovr` and `libgtest-dev`). The HTML report is written to `build-coverage/coverage/index.html`.
+
 ## Usage
 
 ```sh
@@ -40,8 +44,22 @@ switched between real and stubbed (`SetUseReal`, `SetStubReturn`). See `examples
 | `--suffix` | `Stub` | stub class suffix |
 | `--header-ext`, `--source-ext` | `.h`, `.cpp` | output extensions |
 | `--real-template` | `stub_real.cpp.j2` | SUTReal template name |
-| `--sut-source` | SUT header with `.cpp` | name used to `#include` the implementation |
+| `--sut-source` | SUT header with `.cpp` (skipped if that file does not exist next to the header, e.g. header-only classes) | name used to `#include` the implementation |
 | `--sut-header` | file declaring the class | name used in `#include` |
+
+Limitation: methods are made virtual with `#define Foo virtual Foo` while the header is included, so a
+non-virtual method called by name from a body defined in the header (in-class or `inline`) cannot be
+made virtual. Such methods are left out of the stub (not stubbed, always the real code) and the
+generated stub header says so in a comment. To stub them, move the calling bodies to the `.cpp` file;
+this also keeps coverage attributed to the real source.
+
+```cpp
+class Foo {
+ public:
+  int Calc(int x) { return Double(x) + 1; }  // Double is called here -> Double is not stubbed
+  int Double(int v) { return v * 2; }
+};
+```
 
 Template variables: `class_name`, `qualified_class`, `stub_class`, `stub_header`, `sut_header`,
 `virtual_names`, `slot_types`, `extra_includes`, and `methods` (`id`, `name`, `ret`, `params`, `args`, `slot_index`,
