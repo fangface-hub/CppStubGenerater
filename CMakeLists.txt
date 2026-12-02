@@ -29,6 +29,10 @@ install(TARGETS cppstubgen RUNTIME DESTINATION bin)
 install(DIRECTORY templates/ DESTINATION share/cppstubgenerater/templates)
 install(DIRECTORY third_party_licenses/ DESTINATION share/doc/cppstubgenerater/licenses)
 install(FILES LICENSE DESTINATION share/doc/cppstubgenerater)
+install(FILES docs/man1/cppstubgen.1 DESTINATION share/man/man1)
+foreach(lang ja de fr it ko zh_CN)
+  install(FILES docs/${lang}/man1/cppstubgen.1 DESTINATION share/man/${lang}/man1)
+endforeach()
 
 enable_testing()
 add_test(NAME e2e COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/e2e_test.sh

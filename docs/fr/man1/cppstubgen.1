@@ -1,0 +1,78 @@
+.TH CPPSTUBGEN 1 "" "CppStubGenerater" "Commandes utilisateur"
+.SH NOM
+cppstubgen \- génère des stubs de tests unitaires C++ avec Clang LibTooling et des modèles Jinja2
+.SH SYNOPSIS
+.B cppstubgen
+.BI \-\-class= CLASSE
+[\fIOPTIONS\fR] \fISOURCE\fR... [\fB\-\- \fIOPTIONS-COMPILATEUR\fR...]
+.SH DESCRIPTION
+.B cppstubgen
+analyse les sources C++ indiquées avec Clang LibTooling, trouve la classe
+.I CLASSE
+et produit trois fichiers à partir de modèles Jinja2 : un en-tête de stub, une source de stub
+et un wrapper qui compile l'implémentation non modifiée de la classe testée (SUT).
+.PP
+La classe stub générée dérive du SUT. Chacune de ses méthodes (public, protected et private)
+peut basculer entre l'implémentation réelle et une valeur de retour simulée. Les méthodes non
+virtuelles ne deviennent virtuelles que dans le build de test, de sorte que les appels internes
+au SUT atteignent aussi le stub.
+.PP
+Tout ce qui suit
+.B \-\-
+est transmis tel quel à Clang. On peut aussi utiliser
+.BI \-p " REP"
+avec une base de compilation (\fIcompile_commands.json\fR).
+.SH OPTIONS
+.TP
+.BI \-\-class= CLASSE
+Classe à remplacer par un stub (nom qualifié ou non). Obligatoire.
+.TP
+.BI \-\-output\-dir= REP
+Répertoire de sortie. Par défaut : le répertoire courant.
+.TP
+.BI \-\-template\-dir= REP
+Répertoire des modèles. Par défaut : les modèles installés, sinon \fItemplates/\fR de l'arborescence de build.
+.TP
+.BI \-\-header\-template= FICHIER ", " \-\-source\-template= FICHIER ", " \-\-real\-template= FICHIER
+Noms des fichiers de modèles. Par défaut : \fIstub_header.h.j2\fR, \fIstub_source.cpp.j2\fR, \fIstub_real.cpp.j2\fR.
+.TP
+.BI \-\-suffix= TEXTE
+Suffixe du nom de la classe stub. Par défaut : \fBStub\fR.
+.TP
+.BI \-\-header\-ext= EXT ", " \-\-source\-ext= EXT
+Extensions des fichiers générés. Par défaut : \fB.h\fR et \fB.cpp\fR.
+.TP
+.BI \-\-sut\-header= NOM
+Nom utilisé dans le \fB#include\fR généré de l'en-tête du SUT. Par défaut : le fichier qui déclare la classe.
+.TP
+.BI \-\-sut\-source= NOM
+Nom utilisé pour le \fB#include\fR de l'implémentation du SUT. Par défaut : le nom de l'en-tête du SUT avec l'extension \fB.cpp\fR.
+.TP
+.B \-\-version
+Affiche la version.
+.TP
+.B \-\-help
+Affiche la liste des options.
+.SH SORTIE
+Pour la classe \fBSUT\fR :
+.TP
+.B SUTStub.h
+Déclaration de \fBSUTStub\fR, à passer à la compilation du test avec \fB\-\-include\fR. Définit \fBSetUseReal\fR et \fBSetStubReturn\fR.
+.TP
+.B SUTStub.cpp
+Corps des méthodes du stub.
+.TP
+.B SUTReal.cpp
+L'implémentation non modifiée du SUT, compilée avec \fBvirtual\fR injecté.
+.PP
+Les méthodes statiques, template, opérateurs, final et virtuelles pures ne sont pas remplacées.
+.SH EXEMPLES
+.nf
+cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
+.fi
+.SH FICHIERS
+.TP
+.I share/cppstubgenerater/templates/
+Modèles Jinja2 installés.
+.SH VOIR AUSSI
+\fIhttps://github.com/fangface-hub/cpp_unittest_tips\fR

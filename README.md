@@ -1,3 +1,5 @@
+English | [日本語](README_ja.md) | [Deutsch](README_de.md) | [Français](README_fr.md) | [Italiano](README_it.md) | [한국어](README_ko.md) | [简体中文](README_zh.md)
+
 # CppStubGenerater
 C++ unit test stub generator for the technique in
 [cpp_unittest_tips](https://github.com/fangface-hub/cpp_unittest_tips).
@@ -22,6 +24,8 @@ cmake --build build -j
 ```sh
 build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 ```
+
+Manual page: `man cppstubgen` (`docs/man1/cppstubgen.1`; translations in `docs/<lang>/man1/`).
 
 Everything after `--` is handed to Clang as-is (or use `-p <build dir>` with a `compile_commands.json`).
 Generated: `SUTStub.h` / `SUTStub.cpp` / `SUTReal.cpp` (the unmodified SUT implementation compiled with `virtual` injected), a `SUTStub` class deriving from `SUT` whose methods (including protected/private) can be

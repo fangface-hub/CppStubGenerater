@@ -1,0 +1,76 @@
+.TH CPPSTUBGEN 1 "" "CppStubGenerater" "사용자 명령"
+.SH 이름
+cppstubgen \- Clang LibTooling과 Jinja2 템플릿으로 C++ 단위 테스트용 스텁을 생성한다
+.SH 사용법
+.B cppstubgen
+.BI \-\-class= CLASS
+[\fI옵션\fR] \fI소스\fR... [\fB\-\- \fI컴파일러\-옵션\fR...]
+.SH 설명
+.B cppstubgen
+은 지정한 C++ 소스를 Clang LibTooling으로 분석해 클래스
+.I CLASS
+를 찾고, Jinja2 템플릿으로 세 개의 파일(스텁 헤더, 스텁 소스, 테스트 대상(SUT)의
+수정하지 않은 구현을 컴파일하는 래퍼)을 생성한다.
+.PP
+생성되는 스텁 클래스는 SUT를 상속한다. 각 메서드(public, protected, private)는
+실제 구현과 스텁 반환값 사이에서 전환할 수 있다. virtual이 아닌 메서드는 테스트 빌드에서만
+virtual로 바뀌므로 SUT 내부의 호출도 스텁에 도달한다.
+.PP
+.B \-\-
+뒤의 인자는 Clang에 그대로 전달된다. 컴파일 데이터베이스(\fIcompile_commands.json\fR)가 있으면
+.BI \-p " DIR"
+도 사용할 수 있다.
+.SH 옵션
+.TP
+.BI \-\-class= CLASS
+스텁으로 만들 클래스(정규화된 이름 또는 일반 이름). 필수.
+.TP
+.BI \-\-output\-dir= DIR
+출력 디렉터리. 기본값: 현재 디렉터리.
+.TP
+.BI \-\-template\-dir= DIR
+템플릿 디렉터리. 기본값: 설치된 템플릿, 없으면 빌드 트리의 \fItemplates/\fR.
+.TP
+.BI \-\-header\-template= FILE ", " \-\-source\-template= FILE ", " \-\-real\-template= FILE
+템플릿 파일 이름. 기본값: \fIstub_header.h.j2\fR, \fIstub_source.cpp.j2\fR, \fIstub_real.cpp.j2\fR.
+.TP
+.BI \-\-suffix= TEXT
+스텁 클래스 이름의 접미사. 기본값: \fBStub\fR.
+.TP
+.BI \-\-header\-ext= EXT ", " \-\-source\-ext= EXT
+생성 파일의 확장자. 기본값: \fB.h\fR, \fB.cpp\fR.
+.TP
+.BI \-\-sut\-header= NAME
+생성되는 SUT 헤더 \fB#include\fR에 쓰는 이름. 기본값: 클래스를 선언한 파일.
+.TP
+.BI \-\-sut\-source= NAME
+SUT 구현을 \fB#include\fR할 때 쓰는 이름. 기본값: SUT 헤더 이름의 확장자를 \fB.cpp\fR로 바꾼 것.
+.TP
+.B \-\-version
+버전을 출력한다.
+.TP
+.B \-\-help
+옵션 목록을 출력한다.
+.SH 출력
+클래스 \fBSUT\fR의 경우:
+.TP
+.B SUTStub.h
+\fBSUTStub\fR 선언. 테스트 컴파일 시 \fB\-\-include\fR로 전달한다. \fBSetUseReal\fR과 \fBSetStubReturn\fR을 정의한다.
+.TP
+.B SUTStub.cpp
+스텁 메서드 본문.
+.TP
+.B SUTReal.cpp
+수정하지 않은 SUT 구현을 \fBvirtual\fR을 주입해 컴파일하는 파일.
+.PP
+static, 템플릿, 연산자, final, 순수 가상 메서드는 스텁으로 만들지 않는다.
+.SH 예
+.nf
+cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
+.fi
+.SH 파일
+.TP
+.I share/cppstubgenerater/templates/
+설치된 Jinja2 템플릿.
+.SH 참고
+\fIhttps://github.com/fangface-hub/cpp_unittest_tips\fR
