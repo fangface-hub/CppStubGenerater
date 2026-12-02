@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: linux-package-release
+  group: package-release
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
-  linux:
+  deb:
     needs: prepare
     runs-on: ubuntu-24.04
     steps:
@@ -69,7 +69,7 @@ jobs:
             -DClang_DIR=/usr/lib/llvm-18/lib/cmake/clang
           cmake --build build --parallel 2
           ctest --test-dir build --output-on-failure
-      - name: Package DEB and tarball
+      - name: Package DEB
         env:
           PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
@@ -89,15 +89,116 @@ jobs:
           sed -i 's/^          //' pkg/DEBIAN/control
           dpkg-deb --build --root-owner-group pkg "dist/cppstubgenerater_${PACKAGE_VERSION}_amd64.deb"
           dpkg-deb --info dist/*.deb
-          tar -C pkg/usr -czf "dist/cppstubgenerater-${PACKAGE_VERSION}-linux-x64.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-package
-          path: dist/*
+          name: deb-package
+          path: dist/*.deb
+          if-no-files-found: error
+
+  rpm:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    steps:
+      - name: Install build dependencies
+        run: dnf install -y gcc gcc-c++ cmake make git rpm-build llvm-devel clang-devel gtest-devel
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure
+      - name: Package RPM
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          rpmbuild -bb --build-in-place --define "pkg_version $PACKAGE_VERSION" \
+            --define "_rpmdir $PWD/dist" --define "_builddir $PWD" packaging/cppstubgenerater.spec
+          find dist -name '*.rpm' -exec mv {} dist/ \;
+          rpm -qip dist/*.rpm
+          rpm -qlp dist/*.rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-package
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  windows:
+    needs: prepare
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          submodules: recursive
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-toolchain
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-llvm
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-gtest
+      - name: Build, test and stage
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-win --parallel 2
+          ctest --test-dir build-win -R unit --output-on-failure
+          cmake --install build-win --prefix "$PWD/stage" --strip
+          # Bundle the runtime DLLs next to the executable.
+          ldd stage/bin/cppstubgen.exe | awk '/\/clang64\//{print $3}' | xargs -I{} cp {} stage/bin/
+      - name: Sign binaries
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PFX_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:PFX_BASE64) { throw 'Secret WINDOWS_CODESIGN_PFX_BASE64 is not set (see tools/make_codesign_cert.ps1)' }
+          $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          $files = Get-ChildItem stage\bin -Include *.exe, *.dll -Recurse
+          & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD `
+            /tr http://timestamp.digicert.com /td SHA256 $files.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'signtool sign failed' }
+          Remove-Item $pfx
+          # The signature must come from the certificate published in certs/.
+          $cer = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path certs\cppstubgenerater-codesign.cer))
+          $sig = Get-AuthenticodeSignature stage\bin\cppstubgen.exe
+          if ($sig.SignerCertificate.Thumbprint -ne $cer.Thumbprint) {
+            throw 'Signing certificate does not match certs/cppstubgenerater-codesign.cer'
+          }
+      - name: Package Windows assets
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory windows-release | Out-Null
+          Copy-Item certs\cppstubgenerater-codesign.cer windows-release
+          Copy-Item stage\bin\cppstubgen.exe windows-release
+          Compress-Archive -Path stage\* -DestinationPath "windows-release\cppstubgenerater-$env:PACKAGE_VERSION-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: windows-release/*
           if-no-files-found: error
 
   release:
-    needs: [prepare, linux]
+    needs: [prepare, deb, rpm, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -108,8 +209,16 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: linux-package
-          path: packages
+          name: deb-package
+          path: packages/deb
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpm-package
+          path: packages/rpm
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+          path: packages/windows
       - name: Create tag and release
         shell: bash
         env:
@@ -142,5 +251,6 @@ jobs:
             echo
             git log --format='- %s (%h)' "$range"
           } > "$RUNNER_TEMP/release-notes.md"
-          gh release create "$RELEASE_TAG" packages/* \
+          gh release create "$RELEASE_TAG" packages/deb/*.deb packages/rpm/*.rpm \
+            packages/windows/cppstubgen.exe packages/windows/*.zip packages/windows/*.cer \
             --verify-tag --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"

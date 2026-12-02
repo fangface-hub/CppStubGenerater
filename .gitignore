@@ -72,3 +72,5 @@ build/
 
 # Top-level convenience Makefile (make test)
 !/Makefile
+*.pfx
+*.pfx.base64
