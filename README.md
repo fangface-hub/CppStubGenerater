@@ -91,6 +91,11 @@ Build tools (CMake, g++) are not distributed with `cppstubgen`.
 
 ## Releases
 
-The release workflow publishes `.deb`, `.rpm` and a code-signed Windows `cppstubgen.exe` (plus a zip with runtime DLLs and templates).
-The public certificate is `certs/cppstubgenerater-codesign.cer`; import it to Trusted Publishers/Root to verify signatures.
-Create the certificate with `tools/make_codesign_cert.ps1` and store the PFX in the `WINDOWS_CODESIGN_PFX_BASE64` / `WINDOWS_CODESIGN_PFX_PASSWORD` secrets.
+The release workflow publishes `.deb`, `.rpm` and Windows `cppstubgen.exe` (plus a zip with runtime DLLs and templates).
+Every asset is signed with cosign keyless (Sigstore, GitHub OIDC) and ships with a `*.sigstore.json` bundle. This does not remove Windows SmartScreen warnings. Verify with:
+
+```
+cosign verify-blob --bundle FILE.sigstore.json \
+  --certificate-identity-regexp 'https://github.com/fangface-hub/CppStubGenerater/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com FILE
+```
