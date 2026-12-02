@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
-project(CppStubGenerater CXX)
+file(STRINGS VERSION STUBGEN_VERSION LIMIT_COUNT 1)
+project(CppStubGenerater VERSION ${STUBGEN_VERSION} LANGUAGES CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSION)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,8 +18,18 @@ add_subdirectory(third_party/Jinja2Cpp EXCLUDE_FROM_ALL)
 add_executable(stubgen src/main.cpp)
 target_include_directories(stubgen PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
 target_compile_definitions(stubgen PRIVATE
-  STUBGEN_DEFAULT_TEMPLATE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/templates")
+  STUBGEN_DEFAULT_TEMPLATE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/templates"
+  STUBGEN_VERSION="${PROJECT_VERSION}")
 if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(stubgen PRIVATE -fno-rtti)
 endif()
 target_link_libraries(stubgen PRIVATE clang-cpp LLVM jinja2cpp)
+
+install(TARGETS stubgen RUNTIME DESTINATION bin)
+install(DIRECTORY templates/ DESTINATION share/cppstubgenerater/templates)
+install(DIRECTORY third_party_licenses/ DESTINATION share/doc/cppstubgenerater/licenses)
+install(FILES LICENSE DESTINATION share/doc/cppstubgenerater)
+
+enable_testing()
+add_test(NAME e2e COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/e2e_test.sh
+         $<TARGET_FILE:stubgen> ${CMAKE_CURRENT_SOURCE_DIR})

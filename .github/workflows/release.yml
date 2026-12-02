@@ -1,0 +1,146 @@
+name: Release packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-package-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::VERSION must contain a single X.Y.Z version"
+            exit 1
+          fi
+          tag="v$version"
+          commit=$(git rev-parse HEAD)
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::Selected tag does not match VERSION ($tag)"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            tagged_commit=$(git rev-parse "refs/tags/$tag^{commit}")
+            if [[ "$tagged_commit" != "$commit" ]]; then
+              echo "::error::Tag $tag already points to a different commit"
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ dpkg-dev llvm-18-dev libclang-18-dev clang-18
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm \
+            -DClang_DIR=/usr/lib/llvm-18/lib/cmake/clang
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+      - name: Package DEB and tarball
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          cmake --install build --prefix "$PWD/pkg/usr" --strip
+          mkdir -p dist pkg/DEBIAN
+          cat > pkg/DEBIAN/control <<CTL
+          Package: cppstubgenerater
+          Version: $PACKAGE_VERSION
+          Section: devel
+          Priority: optional
+          Architecture: amd64
+          Depends: libclang-cpp18, libllvm18
+          Maintainer: fangface-hub
+          Description: C++ unit test stub generator (Clang LibTooling + Jinja2Cpp)
+          CTL
+          sed -i 's/^          //' pkg/DEBIAN/control
+          dpkg-deb --build --root-owner-group pkg "dist/cppstubgenerater_${PACKAGE_VERSION}_amd64.deb"
+          dpkg-deb --info dist/*.deb
+          tar -C pkg/usr -czf "dist/cppstubgenerater-${PACKAGE_VERSION}-linux-x64.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-package
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-package
+          path: packages
+      - name: Create tag and release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            tagged_commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
+            if [[ "$tagged_commit" != "$RELEASE_COMMIT" ]]; then
+              echo "::error::Tag $RELEASE_TAG already points to a different commit"
+              exit 1
+            fi
+          else
+            git tag "$RELEASE_TAG" "$RELEASE_COMMIT"
+            git push origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          fi
+
+          range="$RELEASE_COMMIT"
+          if git rev-parse -q --verify "$RELEASE_COMMIT^" >/dev/null; then
+            parent="$RELEASE_COMMIT^"
+            if [[ -n "$(git tag --merged "$parent" --list 'v[0-9]*')" ]]; then
+              previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$parent")
+              range="$previous..$RELEASE_COMMIT"
+            fi
+          fi
+          {
+            echo "## Changes"
+            echo
+            git log --format='- %s (%h)' "$range"
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$RELEASE_TAG" packages/* \
+            --verify-tag --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"

@@ -31,7 +31,7 @@ switched between real and stubbed (`SetUseReal`, `SetStubReturn`). See `examples
 |---|---|---|
 | `--class` | (required) | class to stub |
 | `--output-dir` | `.` | output directory |
-| `--template-dir` | `templates/` | template directory |
+| `--template-dir` | installed templates, else `templates/` | template directory |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | template names |
 | `--suffix` | `Stub` | stub class suffix |
 | `--header-ext`, `--source-ext` | `.h`, `.cpp` | output extensions |
@@ -59,3 +59,10 @@ This project's license: see `LICENSE`. License texts of the dependencies are in 
 | ↳ unordered_dense, lexertk, value-types, Unicode data (vendored in Jinja2Cpp) | see notices | MIT / Unicode | yes | `Jinja2Cpp-THIRD-PARTY-NOTICES.txt` |
 
 Build tools (CMake, g++) are not distributed with `stubgen`.
+
+## CI/CD and versioning
+
+- `VERSION` holds the single `X.Y.Z` version (also reported by `stubgen --version`).
+- `.github/workflows/ci.yml`: builds and runs `ctest` (end-to-end generate/compile/run of `examples/`) on pushes to `main` and on pull requests.
+- `.github/workflows/release.yml` (manual `workflow_dispatch`): validates `VERSION`, builds, tests, packages a DEB and a tar.gz, tags `vX.Y.Z` on the built commit (fails if the tag points elsewhere) and creates a GitHub release with notes from `git log`.
+  To release: bump `VERSION`, merge to `main`, run the workflow.

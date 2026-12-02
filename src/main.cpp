@@ -9,6 +9,7 @@
 #include <clang/Tooling/CommonOptionsParser.h>
 #include <clang/Tooling/Tooling.h>
 #include <llvm/Support/CommandLine.h>
+#include <llvm/Support/FileSystem.h>
 
 #include <algorithm>
 #include <filesystem>
@@ -23,6 +24,9 @@
 #include <string>
 #include <vector>
 
+#ifndef STUBGEN_VERSION
+#define STUBGEN_VERSION "unknown"
+#endif
 #ifndef STUBGEN_DEFAULT_TEMPLATE_DIR
 #define STUBGEN_DEFAULT_TEMPLATE_DIR "templates"
 #endif
@@ -40,7 +44,7 @@ static llvm::cl::opt<std::string> OutDirOpt(
     llvm::cl::cat(Category));
 static llvm::cl::opt<std::string> TemplateDirOpt(
     "template-dir", llvm::cl::desc("Directory containing the Jinja2 templates"),
-    llvm::cl::init(STUBGEN_DEFAULT_TEMPLATE_DIR), llvm::cl::cat(Category));
+    llvm::cl::init(""), llvm::cl::cat(Category));
 static llvm::cl::opt<std::string> SuffixOpt(
     "suffix", llvm::cl::desc("Stub class name suffix"), llvm::cl::init("Stub"),
     llvm::cl::cat(Category));
@@ -188,9 +192,22 @@ bool Render(const fs::path& tpl, const jinja2::ValuesMap& params, const fs::path
   return true;
 }
 
+// --template-dir, else <prefix>/share/cppstubgenerater/templates next to the
+// installed binary, else the source tree the binary was built from.
+fs::path ResolveTemplateDir(const char* argv0) {
+  if (!TemplateDirOpt.empty()) return TemplateDirOpt.getValue();
+  std::string exe = llvm::sys::fs::getMainExecutable(argv0, (void*)&ResolveTemplateDir);
+  fs::path installed =
+      fs::path(exe).parent_path().parent_path() / "share/cppstubgenerater/templates";
+  std::error_code ec;
+  return fs::is_directory(installed, ec) ? installed : fs::path(STUBGEN_DEFAULT_TEMPLATE_DIR);
+}
+
 }  // namespace
 
 int main(int argc, const char** argv) {
+  llvm::cl::SetVersionPrinter(
+      [](llvm::raw_ostream& os) { os << "stubgen " << STUBGEN_VERSION << "\n"; });
   auto parser = tooling::CommonOptionsParser::create(argc, argv, Category);
   if (!parser) {
     llvm::errs() << parser.takeError();
@@ -249,7 +266,7 @@ int main(int argc, const char** argv) {
   fs::path outDir = OutDirOpt.getValue();
   std::error_code ec;
   fs::create_directories(outDir, ec);
-  fs::path tdir = TemplateDirOpt.getValue();
+  fs::path tdir = ResolveTemplateDir(argv[0]);
   bool ok = Render(tdir / HeaderTplOpt.getValue(), params, outDir / stubHeader);
   ok = Render(tdir / SourceTplOpt.getValue(), params, outDir / (base + SourceExtOpt)) && ok;
   ok = Render(tdir / RealTplOpt.getValue(), params,
