@@ -88,3 +88,9 @@ Build tools (CMake, g++) are not distributed with `cppstubgen`.
 - `.github/workflows/ci.yml`: builds and runs `ctest` (end-to-end generate/compile/run of `examples/`) on pushes to `main` and on pull requests.
 - `.github/workflows/release.yml` (manual `workflow_dispatch`): validates `VERSION`, builds, tests, packages a DEB and a tar.gz, tags `vX.Y.Z` on the built commit (fails if the tag points elsewhere) and creates a GitHub release with notes from `git log`.
   To release: bump `VERSION`, merge to `main`, run the workflow.
+
+## Releases
+
+The release workflow publishes `.deb`, `.rpm` and a code-signed Windows `cppstubgen.exe` (plus a zip with runtime DLLs and templates).
+The public certificate is `certs/cppstubgenerater-codesign.cer`; import it to Trusted Publishers/Root to verify signatures.
+Create the certificate with `tools/make_codesign_cert.ps1` and store the PFX in the `WINDOWS_CODESIGN_PFX_BASE64` / `WINDOWS_CODESIGN_PFX_PASSWORD` secrets.
