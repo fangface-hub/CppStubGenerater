@@ -23,7 +23,10 @@ virtual로 바뀌므로 SUT 내부의 호출도 스텁에 도달한다.
 .SH 옵션
 .TP
 .BI \-\-class= CLASS
-스텁으로 만들 클래스(정규화된 이름 또는 일반 이름). 필수.
+스텁으로 만들 클래스(정규화된 이름 또는 일반 이름). \fB\-\-class\fR와 \fB\-\-function\fR 중 정확히 하나가 필수.
+.TP
+.BI \-\-function= NAME
+스텁으로 만들 자유 함수(모든 오버로드, 정규화된 이름 또는 일반 이름). \fBNAMEStub.h\fR와 \fBNAMEStub.cpp\fR만 생성한다. 스텁은 원래 함수의 네임스페이스에 선언되고, 헤더 끝의 \fB#define NAME NAMEStub\fR으로 \fB\-\-include\fR로 컴파일한 코드의 호출이 스텁으로 향한다. 반환값은 \fBNAMEStubControl::SetStubReturn(Method::Call, 값)\fR으로 설정하고(오버로드별 \fBCall\fR, \fBCall_1\fR, ...) \fBReset()\fR으로 해제한다. 실제 함수는 호출되지 않는다. static, 템플릿, 가변 인자, 연산자, 익명 네임스페이스의 함수는 대상이 아니다.
 .TP
 .BI \-\-output\-dir= DIR
 출력 디렉터리. 기본값: 현재 디렉터리.
@@ -64,6 +67,8 @@ SUT 구현을 \fB#include\fR할 때 쓰는 이름. 기본값: SUT 헤더 이름�
 수정하지 않은 SUT 구현을 \fBvirtual\fR을 주입해 컴파일하는 파일.
 .PP
 static, 템플릿, 연산자, final, 순수 가상 메서드는 스텁으로 만들지 않는다.
+.PP
+네임스페이스 안의 클래스를 지원한다(\fB\-\-class=ns::Foo\fR 또는 \fB\-\-class=Foo\fR). 스텁 클래스는 전역 네임스페이스에 생성되며, 헤더 끝의 \fB#define Foo FooStub\fR이 include 이후의 모든 \fBFoo\fR 토큰을 치환한다(다른 네임스페이스의 같은 이름 클래스 포함).
 .SH 예
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc

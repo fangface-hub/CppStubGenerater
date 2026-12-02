@@ -33,7 +33,8 @@ Fichiers générés : `SUTStub.h` / `SUTStub.cpp` / `SUTReal.cpp` (l'implémenta
 
 | Option | Défaut | Signification |
 |---|---|---|
-| `--class` | (obligatoire) | classe à remplacer par un stub |
+| `--class` | (`--class` ou `--function` obligatoire) | classe à remplacer par un stub |
+| `--function` | | fonction libre à remplacer par un stub, toutes surcharges (nom qualifié ou non) |
 | `--output-dir` | `.` | répertoire de sortie |
 | `--template-dir` | modèles installés, sinon `templates/` | répertoire des modèles |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | noms des modèles |
@@ -48,6 +49,10 @@ Variables de modèle : `class_name`, `qualified_class`, `stub_class`, `stub_head
 `quals`, `slot_type`, `is_void`).
 
 Limites : méthodes non statiques, non template, non opérateur, non final et non virtuelles pures (public, protected et private). L'accès est ouvert dans le build de test avec `#define private public`.
+
+Espaces de noms : les classes dans des espaces de noms sont prises en charge (`--class=ns::Foo` ou `--class=Foo`). La classe stub est générée dans l'espace de noms global et `#define Foo FooStub` en fin d'en-tête remplace tout jeton `Foo` après l'inclusion, y compris les classes homonymes d'autres espaces de noms.
+
+Fonctions libres : `--function=util::Read` génère `ReadStub.h` / `ReadStub.cpp` (pas de fichier `Real`). `ReadStub` est déclarée pour chaque surcharge dans l'espace de noms de la fonction, et `#define Read ReadStub` en fin d'en-tête redirige vers le stub les appels du code compilé avec `--include ReadStub.h`. Les valeurs de retour se définissent avec `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)` (`Call`, `Call_1`, ... par surcharge) et `Reset()` les efface. La vraie fonction n'est jamais appelée. Les fonctions static, template, variadiques, opérateurs et celles d'espaces de noms anonymes ne sont pas remplacées. La même limite sur les jetons que pour les classes s'applique. Voir `examples/`.
 
 ## Dépendances et licences
 

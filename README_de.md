@@ -33,7 +33,8 @@ Erzeugt werden `SUTStub.h` / `SUTStub.cpp` / `SUTReal.cpp` (die unveränderte SU
 
 | Option | Standard | Bedeutung |
 |---|---|---|
-| `--class` | (erforderlich) | Zu stubbende Klasse |
+| `--class` | (`--class` oder `--function` erforderlich) | Zu stubbende Klasse |
+| `--function` | | Zu stubbende freie Funktion, alle Überladungen (qualifizierter oder unqualifizierter Name) |
 | `--output-dir` | `.` | Ausgabeverzeichnis |
 | `--template-dir` | installierte Vorlagen, sonst `templates/` | Vorlagenverzeichnis |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | Vorlagennamen |
@@ -48,6 +49,10 @@ Vorlagenvariablen: `class_name`, `qualified_class`, `stub_class`, `stub_header`,
 `quals`, `slot_type`, `is_void`).
 
 Einschränkungen: nicht-statische, nicht-template, nicht-operator, nicht-final und nicht rein virtuelle Methoden (public, protected und private). Der Zugriff wird im Test-Build per `#define private public` geöffnet.
+
+Namespaces: Klassen in Namespaces werden unterstützt (`--class=ns::Foo` oder `--class=Foo`). Die Stub-Klasse wird im globalen Namespace erzeugt, und `#define Foo FooStub` am Ende des Headers ersetzt nach dem Include jedes Token `Foo`, auch gleichnamige Klassen in anderen Namespaces.
+
+Freie Funktionen: `--function=util::Read` erzeugt `ReadStub.h` / `ReadStub.cpp` (keine `Real`-Datei). `ReadStub` wird für jede Überladung im Namespace der Funktion deklariert, und `#define Read ReadStub` am Ende des Headers lenkt Aufrufe in Code, der mit `--include ReadStub.h` kompiliert wird, auf den Stub um. Rückgabewerte setzt man mit `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)` (`Call`, `Call_1`, ... je Überladung), `Reset()` löscht sie. Die echte Funktion wird nie aufgerufen. Statische, Template-, variadische, Operator- und Funktionen in anonymen Namespaces werden nicht gestubbt. Die Token-Einschränkung wie bei Klassen gilt auch hier. Siehe `examples/`.
 
 ## Abhängigkeiten und Lizenzen
 

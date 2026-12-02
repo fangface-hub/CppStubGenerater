@@ -338,3 +338,54 @@ TEST(Renderer, Render) {
   fs::remove_all(tmp);
 }
 
+
+// ---- Free functions -----------------------------------------------------
+
+TEST(FunctionCollector, OverloadsAndNamespace) {
+  FunctionInfo fi = CollectFunctionFromCode(R"(
+    namespace a { namespace b {
+    int Read(int id);
+    int Read(int id);
+    void Read(const char* name);
+    inline int Read(double d) { return 0; }
+    template <class T> T Read(T);
+    struct S { int Read(int); };
+    }
+    namespace { int Read(char); }
+    }
+    int Read(long);)", "a::b::Read");
+  ASSERT_TRUE(fi.found);
+  EXPECT_EQ(fi.name, std::string("Read"));
+  EXPECT_EQ(fi.qualified, std::string("a::b::Read"));
+  EXPECT_EQ(fi.namespaces, (std::vector<std::string>{"a", "b"}));
+  ASSERT_EQ(fi.methods.size(), size_t(3));  // the redeclaration, template and member are skipped
+  EXPECT_EQ(fi.methods[0].id, std::string("Call"));
+  EXPECT_EQ(fi.methods[1].id, std::string("Call_1"));
+  EXPECT_TRUE(fi.methods[1].isVoid);
+  EXPECT_EQ(fi.slotTypes.size(), size_t(1));
+  EXPECT_TRUE(!CollectFunctionFromCode("int F();", "G").found);
+  // Unqualified names work; static, variadic and anonymous-namespace functions are not stubbed.
+  EXPECT_TRUE(CollectFunctionFromCode("namespace n { int F(); }", "F").found);
+  EXPECT_TRUE(!CollectFunctionFromCode("static int F();", "F").found);
+  EXPECT_TRUE(!CollectFunctionFromCode("int F(int, ...);", "F").found);
+  EXPECT_TRUE(!CollectFunctionFromCode("namespace { int F(); }", "F").found);
+}
+
+TEST(Renderer, FunctionStub) {
+  const fs::path tmp = fs::temp_directory_path() / "stubgen_unit_function";
+  fs::remove_all(tmp);
+  fs::create_directories(tmp);
+  FunctionInfo fi = CollectFunctionFromCode("namespace n { int Get(int k); void Put(); }", "n::Get");
+  jinja2::ValuesMap p = BuildFunctionParams(fi, RenderOptions{});
+  EXPECT_EQ(p["stub_name"].AsString(), std::string("GetStub"));
+  EXPECT_EQ(p["namespaces"].AsList().size(), size_t(1));
+  const fs::path tdir = STUBGEN_TEMPLATE_DIR;
+  ASSERT_TRUE(Render(tdir / "stub_function.h.j2", p, tmp / "GetStub.h"));
+  ASSERT_TRUE(Render(tdir / "stub_function.cpp.j2", p, tmp / "GetStub.cpp"));
+  const std::string h = ReadFile(tmp / "GetStub.h");
+  EXPECT_TRUE(h.find("namespace n {") != std::string::npos);
+  EXPECT_TRUE(h.find("int GetStub(int k);") != std::string::npos);
+  EXPECT_TRUE(h.find("#define Get GetStub") != std::string::npos);
+  EXPECT_TRUE(ReadFile(tmp / "GetStub.cpp").find("int GetStub(int k) {") != std::string::npos);
+  fs::remove_all(tmp);
+}

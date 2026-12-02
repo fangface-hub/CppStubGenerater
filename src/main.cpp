@@ -27,7 +27,11 @@ namespace fs = std::filesystem;
 static llvm::cl::OptionCategory Category("cppstubgen options");
 static llvm::cl::opt<std::string> ClassOpt(
     "class", llvm::cl::desc("Class to stub (qualified or unqualified name)"),
-    llvm::cl::Required, llvm::cl::cat(Category));
+    llvm::cl::init(""), llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> FunctionOpt(
+    "function",
+    llvm::cl::desc("Free function to stub, all overloads (qualified or unqualified name)"),
+    llvm::cl::init(""), llvm::cl::cat(Category));
 static llvm::cl::opt<std::string> OutDirOpt(
     "output-dir", llvm::cl::desc("Output directory"), llvm::cl::init("."),
     llvm::cl::cat(Category));
@@ -69,20 +73,30 @@ int main(int argc, const char** argv) {
     llvm::errs() << parser.takeError();
     return 2;
   }
+  if (ClassOpt.empty() == FunctionOpt.empty()) {
+    std::cerr << "specify exactly one of --class and --function\n";
+    return 2;
+  }
   tooling::ClangTool tool(parser->getCompilations(), parser->getSourcePathList());
 
   // Headers would otherwise be parsed as C; the SUT is C++.
   tool.appendArgumentsAdjuster(tooling::getInsertArgumentAdjuster(
       {"-x", "c++"}, tooling::ArgumentInsertPosition::BEGIN));
 
+  const bool isFunction = !FunctionOpt.empty();
   stubgen::Collector collector(ClassOpt);
+  stubgen::FunctionCollector fnCollector(FunctionOpt);
   ast_matchers::MatchFinder finder;
-  stubgen::AddClassMatcher(finder, collector);
-  // Keep going on diagnostics unrelated to the class.
+  if (isFunction)
+    stubgen::AddFunctionMatcher(finder, fnCollector);
+  else
+    stubgen::AddClassMatcher(finder, collector);
+  // Keep going on diagnostics unrelated to the target.
   int rc = tool.run(tooling::newFrontendActionFactory(&finder).get());
-  const stubgen::ClassInfo& ci = collector.info;
-  if (!ci.found) {
-    std::cerr << "class '" << ClassOpt.getValue() << "' not found"
+  const bool found = isFunction ? fnCollector.info.found : collector.info.found;
+  if (!found) {
+    std::cerr << (isFunction ? "function '" : "class '")
+              << (isFunction ? FunctionOpt : ClassOpt).getValue() << "' not found"
               << (rc ? " (parse errors occurred)" : "") << "\n";
     return 1;
   }
@@ -93,17 +107,25 @@ int main(int argc, const char** argv) {
   ro.headerExt = HeaderExtOpt;
   ro.sutHeader = SutHeaderOpt;
   ro.sutSource = SutSourceOpt;
-  const jinja2::ValuesMap params = stubgen::BuildParams(ci, ro);
-  const std::string base = ci.name + SuffixOpt;
+  const jinja2::ValuesMap params = isFunction ? stubgen::BuildFunctionParams(fnCollector.info, ro)
+                                              : stubgen::BuildParams(collector.info, ro);
+  const std::string name = isFunction ? fnCollector.info.name : collector.info.name;
+  const std::string base = name + SuffixOpt;
 
   fs::path outDir = OutDirOpt.getValue();
   std::error_code ec;
   fs::create_directories(outDir, ec);
   fs::path exe = llvm::sys::fs::getMainExecutable(argv[0], (void*)&main);
   fs::path tdir = stubgen::ResolveTemplateDir(TemplateDirOpt, exe, STUBGEN_DEFAULT_TEMPLATE_DIR);
-  bool ok = stubgen::Render(tdir / HeaderTplOpt.getValue(), params, outDir / (base + HeaderExtOpt));
-  ok = stubgen::Render(tdir / SourceTplOpt.getValue(), params, outDir / (base + SourceExtOpt)) && ok;
-  ok = stubgen::Render(tdir / RealTplOpt.getValue(), params,
-                       outDir / (ci.name + "Real" + SourceExtOpt)) && ok;
+  // Function mode has its own default templates unless the user names one explicitly.
+  const std::string headerTpl = isFunction && !HeaderTplOpt.getNumOccurrences()
+                                    ? "stub_function.h.j2" : HeaderTplOpt.getValue();
+  const std::string sourceTpl = isFunction && !SourceTplOpt.getNumOccurrences()
+                                    ? "stub_function.cpp.j2" : SourceTplOpt.getValue();
+  bool ok = stubgen::Render(tdir / headerTpl, params, outDir / (base + HeaderExtOpt));
+  ok = stubgen::Render(tdir / sourceTpl, params, outDir / (base + SourceExtOpt)) && ok;
+  if (!isFunction)
+    ok = stubgen::Render(tdir / RealTplOpt.getValue(), params,
+                         outDir / (name + "Real" + SourceExtOpt)) && ok;
   return ok ? 0 : 1;
 }

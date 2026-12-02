@@ -32,7 +32,8 @@ build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 
 | オプション | 既定値 | 意味 |
 |---|---|---|
-| `--class` | (必須) | スタブ化するクラス |
+| `--class` | (`--class` と `--function` のどちらか必須) | スタブ化するクラス |
+| `--function` | | スタブ化する自由関数(全オーバーロード、修飾名または非修飾名) |
 | `--output-dir` | `.` | 出力ディレクトリ |
 | `--template-dir` | インストール済みテンプレート、なければ `templates/` | テンプレートディレクトリ |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | テンプレート名 |
@@ -47,6 +48,10 @@ build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 `quals`, `slot_type`, `is_void`)。
 
 制限: static・テンプレート・演算子・final・純粋仮想以外のメソッド(public、protected、private)が対象です。アクセスはテストビルドで `#define private public` により開放します。
+
+名前空間: 名前空間内のクラスに対応しています(`--class=ns::Foo` または `--class=Foo`)。スタブクラスはグローバル名前空間に生成され、ヘッダ末尾の `#define Foo FooStub` により、include 以降の `Foo` というトークンはすべて置き換わります(別の名前空間の同名クラスも含みます)。
+
+自由関数: `--function=util::Read` で `ReadStub.h` / `ReadStub.cpp` を生成します(`Real` ファイルはありません)。全オーバーロードの `ReadStub` が元の関数と同じ名前空間に宣言され、ヘッダ末尾の `#define Read ReadStub` により、`--include ReadStub.h` でコンパイルしたコードからの呼び出しがスタブに向きます。戻り値は `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)` で設定し(オーバーロードごとに `Call`、`Call_1`、…)、`Reset()` で解除します。元の関数は呼び出されません。static・テンプレート・可変長引数・演算子・無名名前空間の関数は対象外です。クラスと同じトークン置換の注意が当てはまります。`examples/` を参照してください。
 
 ## 依存関係とライセンス
 

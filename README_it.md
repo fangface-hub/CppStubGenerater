@@ -33,7 +33,8 @@ File generati: `SUTStub.h` / `SUTStub.cpp` / `SUTReal.cpp` (l'implementazione de
 
 | Opzione | Predefinito | Significato |
 |---|---|---|
-| `--class` | (obbligatoria) | classe di cui creare lo stub |
+| `--class` | (obbligatoria `--class` o `--function`) | classe di cui creare lo stub |
+| `--function` | | funzione libera di cui creare lo stub, tutti gli overload (nome qualificato o no) |
 | `--output-dir` | `.` | directory di output |
 | `--template-dir` | modelli installati, altrimenti `templates/` | directory dei modelli |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | nomi dei modelli |
@@ -48,6 +49,10 @@ Variabili dei modelli: `class_name`, `qualified_class`, `stub_class`, `stub_head
 `quals`, `slot_type`, `is_void`).
 
 Limitazioni: metodi non statici, non template, non operatori, non final e non virtuali puri (public, protected e private). L'accesso viene aperto nella build di test con `#define private public`.
+
+Namespace: le classi nei namespace sono supportate (`--class=ns::Foo` o `--class=Foo`). La classe stub viene generata nel namespace globale e `#define Foo FooStub` a fine header sostituisce ogni token `Foo` dopo l'include, comprese le classi omonime di altri namespace.
+
+Funzioni libere: `--function=util::Read` genera `ReadStub.h` / `ReadStub.cpp` (nessun file `Real`). `ReadStub` è dichiarata per ogni overload nel namespace della funzione e `#define Read ReadStub` a fine header reindirizza allo stub le chiamate del codice compilato con `--include ReadStub.h`. I valori di ritorno si impostano con `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)` (`Call`, `Call_1`, ... per overload) e `Reset()` li azzera. La funzione reale non viene mai chiamata. Funzioni static, template, variadiche, operatori e in namespace anonimi non vengono sostituite. Vale la stessa limitazione sui token delle classi. Vedi `examples/`.
 
 ## Dipendenze e licenze
 

@@ -37,7 +37,8 @@ switched between real and stubbed (`SetUseReal`, `SetStubReturn`). See `examples
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--class` | (required) | class to stub |
+| `--class` | (one of `--class` / `--function` is required) | class to stub |
+| `--function` | | free function to stub, all overloads (qualified or unqualified name) |
 | `--output-dir` | `.` | output directory |
 | `--template-dir` | installed templates, else `templates/` | template directory |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | template names |
@@ -66,6 +67,10 @@ Template variables: `class_name`, `qualified_class`, `stub_class`, `stub_header`
 `quals`, `slot_type`, `is_void`).
 
 Limitations: non-static, non-template, non-operator, non-final, non-pure-virtual methods (public, protected and private). Access is opened in the test build with `#define private public`.
+
+Namespaces: classes in namespaces are supported (`--class=ns::Foo` or `--class=Foo`). The stub class is generated in the global namespace and the header ends with `#define Foo FooStub`, which replaces every token `Foo` after the include, including same-named classes in other namespaces.
+
+Free functions: `--function=util::Read` generates `ReadStub.h` / `ReadStub.cpp` (no `Real` file). `ReadStub` is declared in the function's namespace for every overload, and the header ends with `#define Read ReadStub`, so calls in code compiled with `--include ReadStub.h` reach the stub. Set return values with `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)` (`Call`, `Call_1`, ... per overload) and clear them with `Reset()`. The real function is never called. Static, template, variadic, operator and anonymous-namespace functions are not stubbed. The same-token caveat as for classes applies. See `examples/`.
 
 ## Dependencies and licenses
 

@@ -25,7 +25,10 @@ avec une base de compilation (\fIcompile_commands.json\fR).
 .SH OPTIONS
 .TP
 .BI \-\-class= CLASSE
-Classe à remplacer par un stub (nom qualifié ou non). Obligatoire.
+Classe à remplacer par un stub (nom qualifié ou non). Exactement une des options \fB\-\-class\fR et \fB\-\-function\fR est obligatoire.
+.TP
+.BI \-\-function= NOM
+Fonction libre à remplacer par un stub, toutes surcharges (nom qualifié ou non). Ne génère que \fBNOMStub.h\fR et \fBNOMStub.cpp\fR. Le stub est déclaré dans l'espace de noms de la fonction et \fB#define NOM NOMStub\fR en fin d'en\-tête redirige vers lui les appels du code compilé avec \fB\-\-include\fR. Les valeurs de retour se définissent avec \fBNOMStubControl::SetStubReturn(Method::Call, valeur)\fR (\fBCall\fR, \fBCall_1\fR, ... par surcharge) et \fBReset()\fR les efface ; la vraie fonction n'est jamais appelée. Les fonctions static, template, variadiques, opérateurs et d'espaces de noms anonymes ne sont pas remplacées.
 .TP
 .BI \-\-output\-dir= REP
 Répertoire de sortie. Par défaut : le répertoire courant.
@@ -66,6 +69,8 @@ Corps des méthodes du stub.
 L'implémentation non modifiée du SUT, compilée avec \fBvirtual\fR injecté.
 .PP
 Les méthodes statiques, template, opérateurs, final et virtuelles pures ne sont pas remplacées.
+.PP
+Les classes dans des espaces de noms sont prises en charge (\fB\-\-class=ns::Foo\fR ou \fB\-\-class=Foo\fR). La classe stub est générée dans l'espace de noms global et \fB#define Foo FooStub\fR en fin d'en\-tête remplace tout jeton \fBFoo\fR après l'inclusion, y compris les classes homonymes d'autres espaces de noms.
 .SH EXEMPLES
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc

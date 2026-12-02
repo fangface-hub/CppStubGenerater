@@ -32,7 +32,8 @@ build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 
 | 选项 | 默认值 | 含义 |
 |---|---|---|
-| `--class` | (必需) | 要生成桩的类 |
+| `--class` | (`--class` 与 `--function` 二选一) | 要生成桩的类 |
+| `--function` | | 要生成桩的自由函数（所有重载，限定名或非限定名） |
 | `--output-dir` | `.` | 输出目录 |
 | `--template-dir` | 已安装的模板，否则为 `templates/` | 模板目录 |
 | `--header-template`, `--source-template` | `stub_header.h.j2`, `stub_source.cpp.j2` | 模板名称 |
@@ -47,6 +48,10 @@ build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 `quals`、`slot_type`、`is_void`)。
 
 限制：仅处理非 static、非模板、非运算符、非 final、非纯虚的方法(public、protected 和 private)。访问权限在测试构建中通过 `#define private public` 开放。
+
+命名空间：支持命名空间内的类（`--class=ns::Foo` 或 `--class=Foo`）。桩类生成在全局命名空间中，头文件末尾的 `#define Foo FooStub` 会替换 include 之后所有的 `Foo` 记号（包括其他命名空间中的同名类）。
+
+自由函数：`--function=util::Read` 生成 `ReadStub.h` / `ReadStub.cpp`（没有 `Real` 文件）。每个重载的 `ReadStub` 都声明在原函数所在的命名空间中，头文件末尾的 `#define Read ReadStub` 使用 `--include ReadStub.h` 编译的代码中的调用转向桩。通过 `util::ReadStubControl::SetStubReturn(util::ReadStubControl::Method::Call, v)` 设置返回值（每个重载依次为 `Call`、`Call_1`……），用 `Reset()` 清除。不会调用真实函数。static、模板、可变参数、运算符和匿名命名空间中的函数不会生成桩。与类相同的记号替换注意事项同样适用。参见 `examples/`。
 
 ## 依赖与许可证
 

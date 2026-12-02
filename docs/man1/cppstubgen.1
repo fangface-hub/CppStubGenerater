@@ -25,7 +25,10 @@ with a compilation database (\fIcompile_commands.json\fR).
 .SH OPTIONS
 .TP
 .BI \-\-class= CLASS
-Class to stub (qualified or unqualified name). Required.
+Class to stub (qualified or unqualified name). Exactly one of \fB\-\-class\fR and \fB\-\-function\fR is required.
+.TP
+.BI \-\-function= NAME
+Free function to stub, all its overloads (qualified or unqualified name). Generates \fBNAMEStub.h\fR and \fBNAMEStub.cpp\fR only. The stub is declared in the function's namespace and \fB#define NAME NAMEStub\fR at the end of the header redirects calls in code compiled with \fB\-\-include\fR to it. Return values are set with \fBNAMEStubControl::SetStubReturn(Method::Call, value)\fR (\fBCall\fR, \fBCall_1\fR, ... per overload) and cleared with \fBReset()\fR; the real function is never called. Static, template, variadic, operator and anonymous\-namespace functions are not stubbed.
 .TP
 .BI \-\-output\-dir= DIR
 Output directory. Default: the current directory.
@@ -66,6 +69,8 @@ Stub method bodies.
 The unmodified SUT implementation compiled with \fBvirtual\fR injected.
 .PP
 Static, template, operator, final and pure virtual methods are not stubbed.
+.PP
+Classes in namespaces are supported (\fB\-\-class=ns::Foo\fR or \fB\-\-class=Foo\fR). The stub class is generated in the global namespace, and the \fB#define Foo FooStub\fR at the end of the header replaces every token \fBFoo\fR after the include, including same\-named classes in other namespaces.
 .SH EXAMPLES
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc

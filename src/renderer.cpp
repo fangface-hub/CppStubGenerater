@@ -16,6 +16,26 @@ jinja2::ValuesList ToList(const std::vector<std::string>& v) {
   return l;
 }
 
+namespace {
+
+jinja2::ValuesList MethodsToList(const std::vector<MethodInfo>& ms) {
+  jinja2::ValuesList methods;
+  for (const auto& m : ms) {
+    methods.emplace_back(jinja2::ValuesMap{{"id", m.id},
+                                           {"name", m.name},
+                                           {"ret", m.ret},
+                                           {"params", m.params},
+                                           {"args", m.args},
+                                           {"quals", m.quals},
+                                           {"slot_type", m.slotType},
+                                           {"slot_index", m.slotIndex},
+                                           {"is_void", m.isVoid}});
+  }
+  return methods;
+}
+
+}  // namespace
+
 jinja2::ValuesMap BuildParams(const ClassInfo& ci, const RenderOptions& opt) {
   const std::string stubClass = ci.name + opt.suffix;
   jinja2::ValuesMap params;
@@ -37,19 +57,22 @@ jinja2::ValuesMap BuildParams(const ClassInfo& ci, const RenderOptions& opt) {
   params["virtual_names"] = ToList(ci.virtualNames);
   params["slot_types"] = ToList(ci.slotTypes);
   params["skipped_methods"] = ToList(ci.skippedNames);
-  jinja2::ValuesList methods;
-  for (const auto& m : ci.methods) {
-    methods.emplace_back(jinja2::ValuesMap{{"id", m.id},
-                                           {"name", m.name},
-                                           {"ret", m.ret},
-                                           {"params", m.params},
-                                           {"args", m.args},
-                                           {"quals", m.quals},
-                                           {"slot_type", m.slotType},
-                                           {"slot_index", m.slotIndex},
-                                           {"is_void", m.isVoid}});
-  }
-  params["methods"] = std::move(methods);
+  params["methods"] = MethodsToList(ci.methods);
+  return params;
+}
+
+jinja2::ValuesMap BuildFunctionParams(const FunctionInfo& fi, const RenderOptions& opt) {
+  const std::string stubName = fi.name + opt.suffix;
+  jinja2::ValuesMap params;
+  params["function_name"] = fi.name;
+  params["stub_name"] = stubName;
+  params["stub_header"] = stubName + opt.headerExt;
+  params["sut_header"] = opt.sutHeader.empty() ? fi.declFile : opt.sutHeader;
+  params["namespaces"] = ToList(fi.namespaces);
+  params["namespaces_rev"] =
+      ToList(std::vector<std::string>(fi.namespaces.rbegin(), fi.namespaces.rend()));
+  params["slot_types"] = ToList(fi.slotTypes);
+  params["methods"] = MethodsToList(fi.methods);
   return params;
 }
 

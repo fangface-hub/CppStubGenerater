@@ -23,7 +23,10 @@ cppstubgen \- 使用 Clang LibTooling 和 Jinja2 模板生成 C++ 单元测试�
 .SH 选项
 .TP
 .BI \-\-class= CLASS
-要生成桩的类(限定名或非限定名)。必需。
+要生成桩的类(限定名或非限定名)。\fB\-\-class\fR 与 \fB\-\-function\fR 必须指定其一。
+.TP
+.BI \-\-function= NAME
+要生成桩的自由函数(所有重载，限定名或非限定名)。仅生成 \fBNAMEStub.h\fR 和 \fBNAMEStub.cpp\fR。桩声明在原函数所在的命名空间中，头文件末尾的 \fB#define NAME NAMEStub\fR 使用 \fB\-\-include\fR 编译的代码中的调用转向桩。通过 \fBNAMEStubControl::SetStubReturn(Method::Call, 值)\fR 设置返回值(每个重载依次为 \fBCall\fR、\fBCall_1\fR……)，用 \fBReset()\fR 清除；不会调用真实函数。static、模板、可变参数、运算符和匿名命名空间中的函数不会生成桩。
 .TP
 .BI \-\-output\-dir= DIR
 输出目录。默认：当前目录。
@@ -64,6 +67,8 @@ cppstubgen \- 使用 Clang LibTooling 和 Jinja2 模板生成 C++ 单元测试�
 在注入 \fBvirtual\fR 的情况下编译的、未修改的 SUT 实现。
 .PP
 static、模板、运算符、final 和纯虚方法不会生成桩。
+.PP
+支持命名空间内的类（\fB\-\-class=ns::Foo\fR 或 \fB\-\-class=Foo\fR）。桩类生成在全局命名空间中，头文件末尾的 \fB#define Foo FooStub\fR 会替换 include 之后所有的 \fBFoo\fR 记号（包括其他命名空间中的同名类）。
 .SH 示例
 .nf
 cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc

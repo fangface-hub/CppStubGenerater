@@ -22,4 +22,13 @@ struct ClassInfo {
   std::vector<std::string> skippedNames;
 };
 
+// Data model describing the free function (all its overloads) to be stubbed.
+struct FunctionInfo {
+  bool found = false;
+  std::string name, qualified, declFile, declDir;
+  std::vector<std::string> namespaces;  // outermost first
+  std::vector<MethodInfo> methods;      // one entry per overload
+  std::vector<std::string> slotTypes;
+};
+
 }  // namespace stubgen
