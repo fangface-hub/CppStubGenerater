@@ -1,0 +1,77 @@
+.TH CPPSTUBGEN 1 "" "CppStubGenerater" "ユーザーコマンド"
+.SH 名前
+cppstubgen \- Clang LibTooling と Jinja2 テンプレートで C++ 単体テスト用スタブを生成する
+.SH 書式
+.B cppstubgen
+.BI \-\-class= CLASS
+[\fIオプション\fR] \fIソース\fR... [\fB\-\- \fIコンパイラオプション\fR...]
+.SH 説明
+.B cppstubgen
+は、指定された C++ ソースを Clang LibTooling で解析してクラス
+.I CLASS
+を見つけ、Jinja2 テンプレートから 3 つのファイル(スタブヘッダー、スタブソース、
+テスト対象(SUT)の変更していない実装をコンパイルするラッパー)を生成します。
+.PP
+生成されるスタブクラスは SUT を継承します。各メソッド(public、protected、private)は、
+実際の実装とスタブの戻り値とを切り替えられます。非 virtual のメソッドはテストビルドでのみ
+virtual になるため、SUT 内部の呼び出しもスタブに届きます。
+.PP
+.B \-\-
+以降の引数は Clang にそのまま渡されます。コンパイルデータベース
+(\fIcompile_commands.json\fR)がある場合は
+.BI \-p " DIR"
+も使えます。
+.SH オプション
+.TP
+.BI \-\-class= CLASS
+スタブ化するクラス(修飾名または非修飾名)。必須。
+.TP
+.BI \-\-output\-dir= DIR
+出力ディレクトリ。既定値はカレントディレクトリ。
+.TP
+.BI \-\-template\-dir= DIR
+テンプレートのディレクトリ。既定値はインストール済みテンプレート、なければビルド元の \fItemplates/\fR。
+.TP
+.BI \-\-header\-template= FILE ", " \-\-source\-template= FILE ", " \-\-real\-template= FILE
+テンプレートのファイル名。既定値は \fIstub_header.h.j2\fR、\fIstub_source.cpp.j2\fR、\fIstub_real.cpp.j2\fR。
+.TP
+.BI \-\-suffix= TEXT
+スタブクラス名の接尾辞。既定値は \fBStub\fR。
+.TP
+.BI \-\-header\-ext= EXT ", " \-\-source\-ext= EXT
+生成ファイルの拡張子。既定値は \fB.h\fR と \fB.cpp\fR。
+.TP
+.BI \-\-sut\-header= NAME
+生成される SUT ヘッダーの \fB#include\fR に使う名前。既定値はクラスを宣言しているファイル。
+.TP
+.BI \-\-sut\-source= NAME
+SUT の実装を \fB#include\fR する名前。既定値は SUT ヘッダー名の拡張子を \fB.cpp\fR にしたもの。
+.TP
+.B \-\-version
+バージョンを表示する。
+.TP
+.B \-\-help
+オプション一覧を表示する。
+.SH 出力
+クラス \fBSUT\fR の場合:
+.TP
+.B SUTStub.h
+\fBSUTStub\fR の宣言。テストのコンパイル時に \fB\-\-include\fR で渡します。\fBSetUseReal\fR と \fBSetStubReturn\fR を定義します。
+.TP
+.B SUTStub.cpp
+スタブメソッドの本体。
+.TP
+.B SUTReal.cpp
+変更していない SUT の実装を、\fBvirtual\fR を注入してコンパイルするファイル。
+.PP
+static、テンプレート、演算子、final、純粋仮想のメソッドはスタブ化されません。
+.SH 使用例
+.nf
+cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
+.fi
+.SH ファイル
+.TP
+.I share/cppstubgenerater/templates/
+インストールされた Jinja2 テンプレート。
+.SH 関連項目
+\fIhttps://github.com/fangface-hub/cpp_unittest_tips\fR

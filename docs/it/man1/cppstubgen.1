@@ -1,0 +1,78 @@
+.TH CPPSTUBGEN 1 "" "CppStubGenerater" "Comandi utente"
+.SH NOME
+cppstubgen \- genera stub per test unitari C++ con Clang LibTooling e modelli Jinja2
+.SH SINTASSI
+.B cppstubgen
+.BI \-\-class= CLASSE
+[\fIOPZIONI\fR] \fISORGENTE\fR... [\fB\-\- \fIOPZIONI-COMPILATORE\fR...]
+.SH DESCRIZIONE
+.B cppstubgen
+analizza i sorgenti C++ indicati con Clang LibTooling, trova la classe
+.I CLASSE
+e genera tre file da modelli Jinja2: un header dello stub, un sorgente dello stub
+e un wrapper che compila l'implementazione non modificata della classe sotto test (SUT).
+.PP
+La classe stub generata deriva dal SUT. Ognuno dei suoi metodi (public, protected e private)
+può essere commutato tra l'implementazione reale e un valore di ritorno simulato. I metodi non
+virtuali diventano virtuali solo nella build di test, così anche le chiamate interne al SUT
+raggiungono lo stub.
+.PP
+Tutto ciò che segue
+.B \-\-
+viene passato a Clang invariato. In alternativa si può usare
+.BI \-p " DIR"
+con un database di compilazione (\fIcompile_commands.json\fR).
+.SH OPZIONI
+.TP
+.BI \-\-class= CLASSE
+Classe di cui creare lo stub (nome qualificato o no). Obbligatoria.
+.TP
+.BI \-\-output\-dir= DIR
+Directory di output. Predefinito: la directory corrente.
+.TP
+.BI \-\-template\-dir= DIR
+Directory dei modelli. Predefinito: i modelli installati, altrimenti \fItemplates/\fR dell'albero di build.
+.TP
+.BI \-\-header\-template= FILE ", " \-\-source\-template= FILE ", " \-\-real\-template= FILE
+Nomi dei file dei modelli. Predefiniti: \fIstub_header.h.j2\fR, \fIstub_source.cpp.j2\fR, \fIstub_real.cpp.j2\fR.
+.TP
+.BI \-\-suffix= TESTO
+Suffisso del nome della classe stub. Predefinito: \fBStub\fR.
+.TP
+.BI \-\-header\-ext= EST ", " \-\-source\-ext= EST
+Estensioni dei file generati. Predefinite: \fB.h\fR e \fB.cpp\fR.
+.TP
+.BI \-\-sut\-header= NOME
+Nome usato nell'\fB#include\fR generato dell'header del SUT. Predefinito: il file che dichiara la classe.
+.TP
+.BI \-\-sut\-source= NOME
+Nome usato per l'\fB#include\fR dell'implementazione del SUT. Predefinito: il nome dell'header del SUT con estensione \fB.cpp\fR.
+.TP
+.B \-\-version
+Stampa la versione.
+.TP
+.B \-\-help
+Stampa l'elenco delle opzioni.
+.SH OUTPUT
+Per la classe \fBSUT\fR:
+.TP
+.B SUTStub.h
+Dichiarazione di \fBSUTStub\fR, da passare alla compilazione del test con \fB\-\-include\fR. Definisce \fBSetUseReal\fR e \fBSetStubReturn\fR.
+.TP
+.B SUTStub.cpp
+Corpi dei metodi dello stub.
+.TP
+.B SUTReal.cpp
+L'implementazione non modificata del SUT, compilata con \fBvirtual\fR iniettato.
+.PP
+I metodi statici, template, operatori, final e virtuali puri non vengono sostituiti.
+.SH ESEMPI
+.nf
+cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
+.fi
+.SH FILE
+.TP
+.I share/cppstubgenerater/templates/
+Modelli Jinja2 installati.
+.SH VEDERE ANCHE
+\fIhttps://github.com/fangface-hub/cpp_unittest_tips\fR

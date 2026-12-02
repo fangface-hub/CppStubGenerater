@@ -1,0 +1,76 @@
+.TH CPPSTUBGEN 1 "" "CppStubGenerater" "用户命令"
+.SH 名称
+cppstubgen \- 使用 Clang LibTooling 和 Jinja2 模板生成 C++ 单元测试桩
+.SH 概要
+.B cppstubgen
+.BI \-\-class= CLASS
+[\fI选项\fR] \fI源文件\fR... [\fB\-\- \fI编译器选项\fR...]
+.SH 描述
+.B cppstubgen
+使用 Clang LibTooling 分析指定的 C++ 源文件，找到类
+.IR CLASS ，
+并根据 Jinja2 模板生成三个文件：桩头文件、桩源文件，
+以及一个用于编译被测类(SUT)未修改实现的包装文件。
+.PP
+生成的桩类继承自 SUT。其每个方法(public、protected 和 private)都可以在真实实现与桩返回值之间切换。
+非 virtual 的方法仅在测试构建中被设为 virtual，因此 SUT 内部的调用也会到达桩。
+.PP
+.B \-\-
+之后的所有参数都会原样传给 Clang。如果有编译数据库(\fIcompile_commands.json\fR)，
+也可以使用
+.BI \-p " DIR"
+。
+.SH 选项
+.TP
+.BI \-\-class= CLASS
+要生成桩的类(限定名或非限定名)。必需。
+.TP
+.BI \-\-output\-dir= DIR
+输出目录。默认：当前目录。
+.TP
+.BI \-\-template\-dir= DIR
+模板目录。默认：已安装的模板，否则为构建树中的 \fItemplates/\fR。
+.TP
+.BI \-\-header\-template= FILE ", " \-\-source\-template= FILE ", " \-\-real\-template= FILE
+模板文件名。默认：\fIstub_header.h.j2\fR、\fIstub_source.cpp.j2\fR、\fIstub_real.cpp.j2\fR。
+.TP
+.BI \-\-suffix= TEXT
+桩类名后缀。默认：\fBStub\fR。
+.TP
+.BI \-\-header\-ext= EXT ", " \-\-source\-ext= EXT
+生成文件的扩展名。默认：\fB.h\fR 和 \fB.cpp\fR。
+.TP
+.BI \-\-sut\-header= NAME
+生成的 SUT 头文件 \fB#include\fR 中使用的名称。默认：声明该类的文件。
+.TP
+.BI \-\-sut\-source= NAME
+\fB#include\fR SUT 实现时使用的名称。默认：SUT 头文件名改为扩展名 \fB.cpp\fR。
+.TP
+.B \-\-version
+显示版本。
+.TP
+.B \-\-help
+显示选项列表。
+.SH 输出
+对于类 \fBSUT\fR：
+.TP
+.B SUTStub.h
+\fBSUTStub\fR 的声明，编译测试时通过 \fB\-\-include\fR 传入。定义 \fBSetUseReal\fR 和 \fBSetStubReturn\fR。
+.TP
+.B SUTStub.cpp
+桩方法的实现。
+.TP
+.B SUTReal.cpp
+在注入 \fBvirtual\fR 的情况下编译的、未修改的 SUT 实现。
+.PP
+static、模板、运算符、final 和纯虚方法不会生成桩。
+.SH 示例
+.nf
+cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
+.fi
+.SH 文件
+.TP
+.I share/cppstubgenerater/templates/
+已安装的 Jinja2 模板。
+.SH 另请参阅
+\fIhttps://github.com/fangface-hub/cpp_unittest_tips\fR

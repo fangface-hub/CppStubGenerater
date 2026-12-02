@@ -1,0 +1,78 @@
+.TH CPPSTUBGEN 1 "" "CppStubGenerater" "Benutzerbefehle"
+.SH NAME
+cppstubgen \- erzeugt C++-Unit-Test-Stubs mit Clang LibTooling und Jinja2-Vorlagen
+.SH ÜBERSICHT
+.B cppstubgen
+.BI \-\-class= KLASSE
+[\fIOPTIONEN\fR] \fIQUELLE\fR... [\fB\-\- \fICOMPILER-OPTIONEN\fR...]
+.SH BESCHREIBUNG
+.B cppstubgen
+analysiert die angegebenen C++-Quellen mit Clang LibTooling, findet die Klasse
+.I KLASSE
+und erzeugt aus Jinja2-Vorlagen drei Dateien: einen Stub-Header, eine Stub-Quelldatei
+und einen Wrapper, der die unveränderte Implementierung der zu testenden Klasse (SUT) übersetzt.
+.PP
+Die erzeugte Stub-Klasse erbt von der SUT. Jede ihrer Methoden (public, protected und private)
+lässt sich zwischen der echten Implementierung und einem Stub-Rückgabewert umschalten.
+Nicht-virtuelle Methoden werden nur im Test-Build virtuell gemacht, sodass auch Aufrufe innerhalb
+der SUT den Stub erreichen.
+.PP
+Alles nach
+.B \-\-
+wird unverändert an Clang weitergegeben. Alternativ kann
+.BI \-p " VERZ"
+mit einer Compilation-Datenbank (\fIcompile_commands.json\fR) verwendet werden.
+.SH OPTIONEN
+.TP
+.BI \-\-class= KLASSE
+Zu stubbende Klasse (qualifizierter oder unqualifizierter Name). Erforderlich.
+.TP
+.BI \-\-output\-dir= VERZ
+Ausgabeverzeichnis. Standard: das aktuelle Verzeichnis.
+.TP
+.BI \-\-template\-dir= VERZ
+Verzeichnis mit den Vorlagen. Standard: die installierten Vorlagen, sonst \fItemplates/\fR im Build-Baum.
+.TP
+.BI \-\-header\-template= DATEI ", " \-\-source\-template= DATEI ", " \-\-real\-template= DATEI
+Dateinamen der Vorlagen. Standard: \fIstub_header.h.j2\fR, \fIstub_source.cpp.j2\fR, \fIstub_real.cpp.j2\fR.
+.TP
+.BI \-\-suffix= TEXT
+Suffix des Stub-Klassennamens. Standard: \fBStub\fR.
+.TP
+.BI \-\-header\-ext= ENDUNG ", " \-\-source\-ext= ENDUNG
+Dateiendungen der erzeugten Dateien. Standard: \fB.h\fR und \fB.cpp\fR.
+.TP
+.BI \-\-sut\-header= NAME
+Name im erzeugten \fB#include\fR des SUT-Headers. Standard: die Datei, die die Klasse deklariert.
+.TP
+.BI \-\-sut\-source= NAME
+Name für das \fB#include\fR der SUT-Implementierung. Standard: der SUT-Header-Name mit der Endung \fB.cpp\fR.
+.TP
+.B \-\-version
+Gibt die Version aus.
+.TP
+.B \-\-help
+Gibt die Optionsliste aus.
+.SH AUSGABE
+Für die Klasse \fBSUT\fR:
+.TP
+.B SUTStub.h
+Deklaration von \fBSUTStub\fR; wird der Test-Übersetzung mit \fB\-\-include\fR übergeben. Definiert \fBSetUseReal\fR und \fBSetStubReturn\fR.
+.TP
+.B SUTStub.cpp
+Rümpfe der Stub-Methoden.
+.TP
+.B SUTReal.cpp
+Die unveränderte SUT-Implementierung, übersetzt mit eingeschleustem \fBvirtual\fR.
+.PP
+Statische, Template-, Operator-, final- und rein virtuelle Methoden werden nicht gestubbt.
+.SH BEISPIELE
+.nf
+cppstubgen \-\-class=SUT \-\-output\-dir=out src/SUT.h \-\- \-std=c++17 \-Isrc
+.fi
+.SH DATEIEN
+.TP
+.I share/cppstubgenerater/templates/
+Installierte Jinja2-Vorlagen.
+.SH SIEHE AUCH
+\fIhttps://github.com/fangface-hub/cpp_unittest_tips\fR
