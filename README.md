@@ -20,7 +20,7 @@ cmake --build build -j
 ## Usage
 
 ```sh
-build/stubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
+build/cppstubgen --class=SUT --output-dir=out src/SUT.h -- -std=c++17 -Isrc
 ```
 
 Everything after `--` is handed to Clang as-is (or use `-p <build dir>` with a `compile_commands.json`).
@@ -49,7 +49,7 @@ Limitations: non-static, non-template, non-operator, non-final, non-pure-virtual
 
 This project's license: see `LICENSE`. License texts of the dependencies are in `third_party_licenses/`.
 
-| Dependency | Version | License | Linked into `stubgen` | License file |
+| Dependency | Version | License | Linked into `cppstubgen` | License file |
 |---|---|---|---|---|
 | [LLVM / Clang](https://llvm.org) (LibTooling, `libclang-cpp`, `libLLVM`) | 18.x (system package) | Apache-2.0 with LLVM Exceptions | yes (dynamic) | `LLVM-Clang-LICENSE.TXT` |
 | [Jinja2Cpp](https://github.com/jinja2cpp/Jinja2Cpp) (git submodule) | `third_party/Jinja2Cpp` (1095a70b) | MPL-2.0 | yes (static) | `Jinja2Cpp-LICENSE-MPL-2.0.txt` |
@@ -58,11 +58,11 @@ This project's license: see `LICENSE`. License texts of the dependencies are in 
 | ↳ [fast_float](https://github.com/fastfloat/fast_float) (fetched) | 8.2.10 | MIT OR Apache-2.0 OR BSL-1.0 (used under MIT) | yes | `fast_float-LICENSE-MIT.txt` |
 | ↳ unordered_dense, lexertk, value-types, Unicode data (vendored in Jinja2Cpp) | see notices | MIT / Unicode | yes | `Jinja2Cpp-THIRD-PARTY-NOTICES.txt` |
 
-Build tools (CMake, g++) are not distributed with `stubgen`.
+Build tools (CMake, g++) are not distributed with `cppstubgen`.
 
 ## CI/CD and versioning
 
-- `VERSION` holds the single `X.Y.Z` version (also reported by `stubgen --version`).
+- `VERSION` holds the single `X.Y.Z` version (also reported by `cppstubgen --version`).
 - `.github/workflows/ci.yml`: builds and runs `ctest` (end-to-end generate/compile/run of `examples/`) on pushes to `main` and on pull requests.
 - `.github/workflows/release.yml` (manual `workflow_dispatch`): validates `VERSION`, builds, tests, packages a DEB and a tar.gz, tags `vX.Y.Z` on the built commit (fails if the tag points elsewhere) and creates a GitHub release with notes from `git log`.
   To release: bump `VERSION`, merge to `main`, run the workflow.

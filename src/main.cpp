@@ -1,4 +1,4 @@
-// stubgen: generates a test stub (header + source) for a C++ class.
+// cppstubgen: generates a test stub (header + source) for a C++ class.
 // Code is analysed with Clang LibTooling (compiler options follow "--"),
 // output is rendered from Jinja2 templates with Jinja2Cpp.
 #include <clang/AST/ASTContext.h>
@@ -35,7 +35,7 @@ using namespace clang;
 using namespace clang::ast_matchers;
 namespace fs = std::filesystem;
 
-static llvm::cl::OptionCategory Category("stubgen options");
+static llvm::cl::OptionCategory Category("cppstubgen options");
 static llvm::cl::opt<std::string> ClassOpt(
     "class", llvm::cl::desc("Class to stub (qualified or unqualified name)"),
     llvm::cl::Required, llvm::cl::cat(Category));
@@ -207,7 +207,7 @@ fs::path ResolveTemplateDir(const char* argv0) {
 
 int main(int argc, const char** argv) {
   llvm::cl::SetVersionPrinter(
-      [](llvm::raw_ostream& os) { os << "stubgen " << STUBGEN_VERSION << "\n"; });
+      [](llvm::raw_ostream& os) { os << "cppstubgen " << STUBGEN_VERSION << "\n"; });
   auto parser = tooling::CommonOptionsParser::create(argc, argv, Category);
   if (!parser) {
     llvm::errs() << parser.takeError();

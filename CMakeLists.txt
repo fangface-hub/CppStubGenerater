@@ -15,21 +15,21 @@ set(JINJA2CPP_INSTALL OFF CACHE BOOL "" FORCE)
 set(JINJA2CPP_STRICT_WARNINGS OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/Jinja2Cpp EXCLUDE_FROM_ALL)
 
-add_executable(stubgen src/main.cpp)
-target_include_directories(stubgen PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
-target_compile_definitions(stubgen PRIVATE
+add_executable(cppstubgen src/main.cpp)
+target_include_directories(cppstubgen PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
+target_compile_definitions(cppstubgen PRIVATE
   STUBGEN_DEFAULT_TEMPLATE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/templates"
   STUBGEN_VERSION="${PROJECT_VERSION}")
 if(NOT LLVM_ENABLE_RTTI)
-  target_compile_options(stubgen PRIVATE -fno-rtti)
+  target_compile_options(cppstubgen PRIVATE -fno-rtti)
 endif()
-target_link_libraries(stubgen PRIVATE clang-cpp LLVM jinja2cpp)
+target_link_libraries(cppstubgen PRIVATE clang-cpp LLVM jinja2cpp)
 
-install(TARGETS stubgen RUNTIME DESTINATION bin)
+install(TARGETS cppstubgen RUNTIME DESTINATION bin)
 install(DIRECTORY templates/ DESTINATION share/cppstubgenerater/templates)
 install(DIRECTORY third_party_licenses/ DESTINATION share/doc/cppstubgenerater/licenses)
 install(FILES LICENSE DESTINATION share/doc/cppstubgenerater)
 
 enable_testing()
 add_test(NAME e2e COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/e2e_test.sh
-         $<TARGET_FILE:stubgen> ${CMAKE_CURRENT_SOURCE_DIR})
+         $<TARGET_FILE:cppstubgen> ${CMAKE_CURRENT_SOURCE_DIR})

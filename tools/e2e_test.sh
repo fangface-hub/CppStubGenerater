@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Usage: e2e_test.sh <stubgen> <source root>
+# Usage: e2e_test.sh <cppstubgen> <source root>
 # Generates the stub for examples/, builds it with the real SUT and runs the example test.
 set -euo pipefail
-stubgen=$(realpath "$1")
+cppstubgen=$(realpath "$1")
 root=$(realpath "$2")
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-"$stubgen" --class=SUT --output-dir="$out" "$root/examples/src/SUT.h" -- -std=c++17 -I"$root/examples/src"
+"$cppstubgen" --class=SUT --output-dir="$out" "$root/examples/src/SUT.h" -- -std=c++17 -I"$root/examples/src"
 cxx=${CXX:-g++}
 flags=(-std=c++17 -I"$root/examples/src" -I"$out")
 "$cxx" "${flags[@]}" -include SUTStub.h -c "$root/examples/test/test_sut.cpp" -o "$out/t.o"
