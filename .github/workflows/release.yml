@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           rpmbuild -bb --build-in-place --define "pkg_version $PACKAGE_VERSION" \
-            --define "_rpmdir $PWD/dist" --define "_builddir $PWD" packaging/cppstubgenerater.spec
+            --define "_rpmdir $PWD/dist" packaging/cppstubgenerater.spec
           find dist -name '*.rpm' -exec mv {} dist/ \;
           rpm -qip dist/*.rpm
           rpm -qlp dist/*.rpm

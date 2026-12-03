@@ -17,7 +17,7 @@ using Clang LibTooling and Jinja2 templates.
 %build
 
 %install
-cmake --install %{_builddir}/build --prefix %{buildroot}%{_prefix} --strip
+cmake --install build --prefix %{buildroot}%{_prefix} --strip
 
 %files
 %{_bindir}/cppstubgen
