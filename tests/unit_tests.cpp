@@ -74,7 +74,7 @@ TEST(Collector, NotFound) {
 
 TEST(Collector, Qualifiers) {
   ClassInfo ci = CollectFromCode(R"(
-    #include <string>
+    namespace std { class string; }
     class Q {
      public:
       std::string Name() const;
@@ -128,8 +128,7 @@ TEST(Collector, ExcludedMembers) {
 
 TEST(Collector, Parameters) {
   ClassInfo ci = CollectFromCode(R"(
-    #include <string>
-    #include <vector>
+    namespace std { class string; template <class T> class vector; }
     class P {
      public:
       void Unnamed(int, const std::string&);
