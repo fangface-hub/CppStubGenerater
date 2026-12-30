@@ -1,0 +1,83 @@
+name: Deploy documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install mandoc
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y mandoc
+      - name: Convert man pages to HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          mapfile -d '' manpages < <(find docs -type f -name '*.1' -print0 | sort -z)
+          if ((${#manpages[@]} == 0)); then
+            echo "::error::No man pages found under docs/"
+            exit 1
+          fi
+
+          for manpage in "${manpages[@]}"; do
+            relative_path="${manpage#docs/}"
+            html_path="site/${relative_path%.1}.html"
+            mkdir -p "$(dirname "$html_path")"
+            mandoc -Thtml "$manpage" > "$html_path"
+          done
+
+          {
+            cat <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>CppStubGenerater documentation</title>
+          </head>
+          <body>
+            <h1>CppStubGenerater documentation</h1>
+            <ul>
+          HTML
+            for manpage in "${manpages[@]}"; do
+              relative_path="${manpage#docs/}"
+              html_path="${relative_path%.1}.html"
+              printf '      <li><a href="%s">%s</a></li>\n' "$html_path" "$relative_path"
+            done
+            cat <<'HTML'
+            </ul>
+          </body>
+          </html>
+          HTML
+          } > site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
