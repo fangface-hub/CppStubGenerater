@@ -91,6 +91,7 @@ Build tools (CMake, g++) are not distributed with `cppstubgen`.
 
 - `VERSION` holds the single `X.Y.Z` version (also reported by `cppstubgen --version`).
 - `.github/workflows/ci.yml`: builds and runs `ctest` (end-to-end generate/compile/run of `examples/`) on pushes to `main` and on pull requests.
+- `.github/workflows/docs.yml`: converts `docs/**/*.1` man pages to HTML and deploys them to GitHub Pages when documentation changes are pushed to `main` (or manually via `workflow_dispatch`). Set the repository's Pages source to **GitHub Actions**.
 - `.github/workflows/release.yml` (manual `workflow_dispatch`): validates `VERSION`, builds, tests, packages a DEB and a tar.gz, tags `vX.Y.Z` on the built commit (fails if the tag points elsewhere) and creates a GitHub release with notes from `git log`.
   To release: bump `VERSION`, merge to `main`, run the workflow.
 
