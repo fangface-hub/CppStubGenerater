@@ -16,14 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +72,34 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry_deployment.outputs.page_url || steps.final_deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # The artifact listing can lag behind a successful upload.
+      - name: Wait before retrying deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 15
+      - name: Retry deployment
+        if: steps.deployment.outcome == 'failure'
+        id: retry_deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before final deployment attempt
+        if: steps.retry_deployment.outcome == 'failure'
+        run: sleep 60
+      - name: Final deployment attempt
+        if: steps.retry_deployment.outcome == 'failure'
+        id: final_deployment
         uses: actions/deploy-pages@v4
